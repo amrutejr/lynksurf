@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LinkSage Settings</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1><span class="emoji">🧠</span> LinkSage</h1>
+    <p class="subtitle">AI-powered LinkedIn comment assistant</p>
+
+    <div class="info-box">
+      <p style="margin: 0; font-size: 13px; color: #155724; background: #d4edda; padding: 12px; border-radius: 6px; border: 1px solid #c3e6cb;">
+        ✓ <strong>Ready to use!</strong> API key is pre-configured. Just choose your tone below.
+      </p>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="form-group">
+      <label for="tone">Comment Tone</label>
+      <select id="tone">
+        <option value="professional">Professional</option>
+        <option value="friendly">Friendly</option>
+        <option value="thoughtful">Thoughtful</option>
+      </select>
+      <p class="hint">Choose the tone for generated comments</p>
+    </div>
+
+    <button id="saveBtn">Save Settings</button>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

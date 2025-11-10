@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>LinkSage Icon Generator</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #f0f0f0;
+      font-family: Arial, sans-serif;
+    }
+    .container {
+      text-align: center;
+    }
+    canvas {
+      border: 2px solid #ccc;
+      border-radius: 8px;
+      margin: 20px 0;
+    }
+    button {
+      padding: 10px 20px;
+      background: #0073b1;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background: #005885;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>LinkSage Icon</h2>
+    <canvas id="canvas" width="128" height="128"></canvas>
+    <br>
+    <button onclick="downloadIcon()">Download Icon</button>
+    <p>Right-click the canvas and "Save Image As..." to save as icon128.png</p>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Draw gradient background
+    const gradient = ctx.createLinearGradient(0, 0, 128, 128);
+    gradient.addColorStop(0, '#0073b1');
+    gradient.addColorStop(1, '#005885');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 128, 128);
+
+    // Draw brain emoji/icon
+    ctx.font = 'bold 72px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🧠', 64, 64);
+
+    // Add sparkle
+    ctx.font = 'bold 32px Arial';
+    ctx.fillText('✨', 100, 28);
+
+    function downloadIcon() {
+      const link = document.createElement('a');
+      link.download = 'icon128.png';
+      link.href = canvas.toDataURL();
+      link.click();
+    }
+  </script>
+</body>
+</html>
