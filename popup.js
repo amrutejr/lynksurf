@@ -13,9 +13,12 @@ document.getElementById('saveBtn').addEventListener('click', saveSettings);
  * Load saved tone from chrome.storage.local
  */
 function loadSettings() {
-  chrome.storage.local.get(['commentTone'], (result) => {
+  chrome.storage.local.get(['commentTone', 'userPersona'], (result) => {
     if (result.commentTone) {
       document.getElementById('tone').value = result.commentTone;
+    }
+    if (result.userPersona) {
+      document.getElementById('persona').value = result.userPersona;
     }
   });
 }
@@ -25,12 +28,14 @@ function loadSettings() {
  */
 function saveSettings() {
   const tone = document.getElementById('tone').value;
+  const persona = document.getElementById('persona').value;
   const statusDiv = document.getElementById('status');
 
   // Save to storage
   chrome.storage.local.set(
     {
-      commentTone: tone
+      commentTone: tone,
+      userPersona: persona
     },
     () => {
       if (chrome.runtime.lastError) {

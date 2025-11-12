@@ -181,14 +181,14 @@ async function handleAutoDraft(commentBox, button) {
 
     console.log('🧠 LinkSage: Extracted post text:', postText.substring(0, 100) + '...');
 
-    // Get settings (tone preference only)
-    const { commentTone } = await chrome.storage.local.get(['commentTone']);
+    // Get settings (tone preference and persona)
+    const { commentTone, userPersona } = await chrome.storage.local.get(['commentTone', 'userPersona']);
 
     // Use hardcoded API key
     const apiKey = GROQ_API_KEY;
 
     // Generate comment
-    const generatedComment = await generateComment(postText, apiKey, commentTone || 'professional');
+    const generatedComment = await generateComment(postText, apiKey, commentTone || 'professional', userPersona || '');
 
     console.log('🧠 LinkSage: Generated comment:', generatedComment);
 
@@ -266,9 +266,10 @@ function extractPostText(commentBox) {
  * @param {string} postText - The LinkedIn post text
  * @param {string} apiKey - Groq API key
  * @param {string} tone - Comment tone (professional, friendly, thoughtful)
+ * @param {string} userPersona - User's persona description
  * @returns {Promise<string>} - Generated comment
  */
-async function generateComment(postText, apiKey, tone) {
+async function generateComment(postText, apiKey, tone, userPersona) {
   // Build prompt based on tone
 const toneInstructions = {
   professional: 'Respond with a concise, respectful, and insightful tone that fits a corporate or industry discussion.',
@@ -276,13 +277,21 @@ const toneInstructions = {
   thoughtful: 'Respond in a reflective, insightful way that adds value or gently invites further discussion.'
 };
 
+// Build persona context
+const personaContext = userPersona ? `
+User Persona Context: ${userPersona}
+
+Consider this persona when crafting the comment to make it more personalized and authentic to their background and experience.
+` : '';
+
 const systemPrompt = `
 You are an intelligent LinkedIn engagement assistant.
 
 Your task is to craft a short, authentic, and context-aware LinkedIn comment (under 40 words) for the post caption provided by the user.
 
+${personaContext}
 Guidelines:
-1. Make the comment directly relevant to the post’s theme — avoid generic reactions.
+1. Make the comment directly relevant to the post's theme — avoid generic reactions.
 2. Keep it grammatically perfect, natural, and easy to read.
 3. ${toneInstructions[tone] || toneInstructions.professional}
 4. Sound human — no exaggerated praise, marketing talk, or robotic phrasing.

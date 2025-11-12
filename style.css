@@ -48,7 +48,8 @@
 
     input[type="text"],
     input[type="password"],
-    select {
+    select,
+    textarea {
       width: 100%;
       padding: 10px 12px;
       border: 2px solid #e0e0e0;
@@ -56,11 +57,14 @@
       font-size: 14px;
       transition: all 0.3s ease;
       font-family: inherit;
+      resize: vertical;
+      min-height: 80px;
     }
 
     input[type="text"]:focus,
     input[type="password"]:focus,
-    select:focus {
+    select:focus,
+    textarea:focus {
       outline: none;
       border-color: #0073b1;
       box-shadow: 0 0 0 3px rgba(0, 115, 177, 0.1);

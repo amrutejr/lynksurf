@@ -1,5 +1,5 @@
 .linksage-auto-draft-btn {
-  background: #0966c2;
+  background: #8b5cf6;
   color: white;
   border: none;
   border-radius: 20px;
@@ -12,20 +12,20 @@
   align-items: center;
   gap: 6px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  box-shadow: 0 4px 15px rgba(9, 102, 194, 0.3);
+  box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
   margin-right: 8px;
   position: relative;
 }
 
 .linksage-auto-draft-btn:hover:not(:disabled) {
-  background: #084d8f;
+  background: #7c3aed;
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(9, 102, 194, 0.4);
+  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
 }
 
 .linksage-auto-draft-btn:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow: 0 2px 10px rgba(9, 102, 194, 0.3);
+  box-shadow: 0 2px 10px rgba(139, 92, 246, 0.3);
 }
 
 .linksage-auto-draft-btn:disabled {
@@ -63,8 +63,8 @@
 }
 
 .linksage-post-enhancer-btn:hover:not(:disabled) {
-  background-color: rgba(0, 0, 0, 0.08) !important;
-  color: #667eea !important;
+  background-color: rgba(139, 92, 246, 0.1) !important;
+  color: #8b5cf6 !important;
 }
 
 .linksage-post-enhancer-btn:active:not(:disabled) {
@@ -139,7 +139,7 @@
 
 /* Profile Analyzer Button */
 .linksage-profile-analyzer-btn {
-  background: #0966c2;
+  background: #8b5cf6;
   color: white;
   border: none;
   border-radius: 20px;
@@ -149,14 +149,14 @@
   cursor: pointer;
   transition: all 0.3s ease;
   margin-left: 8px;
-  box-shadow: 0 4px 15px rgba(9, 102, 194, 0.3);
+  box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .linksage-profile-analyzer-btn:hover:not(:disabled) {
-  background: #084d8f;
+  background: #7c3aed;
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(9, 102, 194, 0.4);
+  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
 }
 
 .linksage-profile-analyzer-btn:disabled {
@@ -171,13 +171,13 @@
   right: 24px !important;
   z-index: 999998 !important;
   margin: 0 !important;
-  box-shadow: 0 8px 24px rgba(9, 102, 194, 0.5) !important;
+  box-shadow: 0 8px 24px rgba(139, 92, 246, 0.5) !important;
   animation: fadeInUp 0.5s ease-out !important;
 }
 
 .linksage-profile-analyzer-floating:hover:not(:disabled) {
   transform: translateY(-4px) !important;
-  box-shadow: 0 12px 32px rgba(9, 102, 194, 0.6) !important;
+  box-shadow: 0 12px 32px rgba(139, 92, 246, 0.6) !important;
 }
 
 @keyframes fadeInUp {
