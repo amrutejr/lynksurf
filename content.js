@@ -505,7 +505,11 @@ function insertComment(commentBox, comment) {
   // Clear existing content
   commentBox.innerHTML = '';
 
-  // Insert the comment
+  // Create a text node to insert the comment
+  const textNode = document.createTextNode(comment);
+  commentBox.appendChild(textNode);
+
+  // Set the text content as well for compatibility
   commentBox.textContent = comment;
 
   // Trigger input event to notify LinkedIn
@@ -515,6 +519,13 @@ function insertComment(commentBox, comment) {
   // Also trigger change event
   const changeEvent = new Event('change', { bubbles: true });
   commentBox.dispatchEvent(changeEvent);
+
+  // Trigger keydown and keyup events for better compatibility
+  const keydownEvent = new KeyboardEvent('keydown', { bubbles: true });
+  commentBox.dispatchEvent(keydownEvent);
+
+  const keyupEvent = new KeyboardEvent('keyup', { bubbles: true });
+  commentBox.dispatchEvent(keyupEvent);
 
   console.log('🧠 LinkSage: Comment inserted successfully');
 }
@@ -698,12 +709,30 @@ async function handlePostEnhancer(shareBox, button) {
     const generatedPost = await generatePostWithAI(userTopic.trim(), tone);
 
     // Insert generated post
+    textEditor.focus();
     textEditor.innerHTML = '';
+    
+    // Create a text node to insert the post
+    const textNode = document.createTextNode(generatedPost);
+    textEditor.appendChild(textNode);
+    
+    // Set the text content as well for compatibility
     textEditor.textContent = generatedPost;
 
     // Trigger input events
     const inputEvent = new Event('input', { bubbles: true });
     textEditor.dispatchEvent(inputEvent);
+
+    // Also trigger change event
+    const changeEvent = new Event('change', { bubbles: true });
+    textEditor.dispatchEvent(changeEvent);
+
+    // Trigger keydown and keyup events for better compatibility
+    const keydownEvent = new KeyboardEvent('keydown', { bubbles: true });
+    textEditor.dispatchEvent(keydownEvent);
+
+    const keyupEvent = new KeyboardEvent('keyup', { bubbles: true });
+    textEditor.dispatchEvent(keyupEvent);
 
     // Success feedback - show checkmark
     button.innerHTML = `
