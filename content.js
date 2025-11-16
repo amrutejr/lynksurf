@@ -6,7 +6,7 @@
 // Configuration
 const GROQ_MODEL = 'llama-3.3-70b-versatile'; // Fast and powerful Groq model
 const GROQ_API_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
-const GROQ_API_KEY = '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'; // Pre-configured API key
+const GROQ_API_KEY = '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'; // Pre-configured API key
 const BUTTON_CHECK_INTERVAL = 2000; // Check for new comment boxes every 2 seconds
 const PROCESSED_CLASS = 'linksage-processed';
 
@@ -101,14 +101,14 @@ function injectButtonsToCommentBoxes() {
 }
 
 /**
- * Inject the Auto Draft button next to a comment box
+ * Inject the Auto Draft and Comment Enhancer buttons next to a comment box
  * @param {HTMLElement} commentBox - The comment input box
  */
 function injectAutoDraftButton(commentBox) {
-  // Check if button already exists for this box
+  // Check if buttons already exist for this box
   const existingButton = commentBox.parentElement?.querySelector('.linksage-auto-draft-btn');
   if (existingButton) {
-    console.log('🧠 LinkSage: Button already exists, skipping');
+    console.log('🧠 LinkSage: Buttons already exist, skipping');
     return;
   }
 
@@ -123,24 +123,39 @@ function injectAutoDraftButton(commentBox) {
     return;
   }
 
-  // Create button
-  const button = document.createElement('button');
-  button.className = 'linksage-auto-draft-btn';
-  button.innerHTML = '✨ Auto Draft';
-  button.title = 'Generate AI comment';
-  button.type = 'button'; // Prevent form submission
-
-  // Add click handler
-  button.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    handleAutoDraft(commentBox, button);
-  });
-
-  // Insert button
+  // Create button container for both buttons
   const buttonContainer = document.createElement('div');
   buttonContainer.className = 'linksage-button-container';
-  buttonContainer.appendChild(button);
+
+  // Create Auto Draft button
+  const autoDraftButton = document.createElement('button');
+  autoDraftButton.className = 'linksage-auto-draft-btn';
+  autoDraftButton.innerHTML = '✨ Auto Draft';
+  autoDraftButton.title = 'Generate AI comment';
+  autoDraftButton.type = 'button';
+
+  autoDraftButton.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    handleAutoDraft(commentBox, autoDraftButton);
+  });
+
+  // Create Comment Enhancer button
+  const enhancerButton = document.createElement('button');
+  enhancerButton.className = 'linksage-comment-enhancer-btn';
+  enhancerButton.innerHTML = '🚀 Enhance';
+  enhancerButton.title = 'Enhance existing comment with AI';
+  enhancerButton.type = 'button';
+
+  enhancerButton.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    handleCommentEnhancer(commentBox, enhancerButton);
+  });
+
+  // Append both buttons to container
+  buttonContainer.appendChild(autoDraftButton);
+  buttonContainer.appendChild(enhancerButton);
 
   // Try multiple insertion strategies
   const buttonGroup = container.querySelector('.comments-comment-box__button-group');
@@ -157,7 +172,7 @@ function injectAutoDraftButton(commentBox) {
     commentBox.after(buttonContainer);
   }
 
-  console.log('🧠 LinkSage: Button injected successfully ✓');
+  console.log('🧠 LinkSage: Buttons injected successfully ✓');
 }
 
 /**
@@ -214,6 +229,137 @@ async function handleAutoDraft(commentBox, button) {
       button.disabled = false;
     }, 2000);
   }
+}
+
+/**
+ * Handle Comment Enhancer button click
+ * @param {HTMLElement} commentBox - The comment input box
+ * @param {HTMLElement} button - The Comment Enhancer button
+ */
+async function handleCommentEnhancer(commentBox, button) {
+  try {
+    // Get existing comment text
+    const existingComment = commentBox.textContent.trim();
+    
+    if (!existingComment) {
+      alert('Please write a comment first before enhancing it!');
+      return;
+    }
+
+    // Update button state
+    const originalText = button.innerHTML;
+    button.innerHTML = '⏳ Enhancing...';
+    button.disabled = true;
+
+    // Extract post text for context
+    const postText = extractPostText(commentBox);
+    
+    // Get settings
+    const { commentTone, userPersona } = await chrome.storage.local.get(['commentTone', 'userPersona']);
+
+    // Enhance the comment
+    const enhancedComment = await enhanceCommentWithAI(existingComment, postText, GROQ_API_KEY, commentTone || 'professional', userPersona || '');
+
+    console.log('🧠 LinkSage: Enhanced comment:', enhancedComment);
+
+    // Insert enhanced comment into the box
+    insertComment(commentBox, enhancedComment);
+
+    // Success feedback
+    button.innerHTML = '✓ Enhanced!';
+    setTimeout(() => {
+      button.innerHTML = originalText;
+      button.disabled = false;
+    }, 2000);
+
+  } catch (error) {
+    console.error('🧠 LinkSage Error:', error);
+    
+    // Error feedback
+    button.innerHTML = '✗ Error';
+    alert(`Comment Enhancer Error: ${error.message}`);
+    
+    setTimeout(() => {
+      button.innerHTML = '🚀 Enhance';
+      button.disabled = false;
+    }, 2000);
+  }
+}
+
+/**
+ * Enhance existing comment using AI
+ * @param {string} comment - The existing comment
+ * @param {string} postText - The post text for context
+ * @param {string} apiKey - Groq API key
+ * @param {string} tone - Comment tone
+ * @param {string} userPersona - User's persona
+ * @returns {Promise<string>} - Enhanced comment
+ */
+async function enhanceCommentWithAI(comment, postText, apiKey, tone, userPersona) {
+  const toneInstructions = {
+    professional: 'Make it more professional, insightful, and impactful while maintaining the core message.',
+    friendly: 'Make it warmer, more engaging, and conversational while keeping the original sentiment.',
+    thoughtful: 'Make it more reflective, nuanced, and thought-provoking while preserving the main idea.'
+  };
+
+  const personaContext = userPersona ? `\nUser Persona: ${userPersona}` : '';
+
+  const systemPrompt = `You are an expert LinkedIn engagement assistant specializing in enhancing comments.
+
+Your task is to improve an existing LinkedIn comment by:
+1. Making it more impactful and engaging
+2. Improving grammar and clarity
+3. Adding relevant insights or perspectives
+4. Keeping it concise (under 50 words)
+5. Maintaining the original intent and tone${personaContext}
+
+Guidelines:
+- ${toneInstructions[tone] || toneInstructions.professional}
+- Keep it authentic and human-like
+- Do not change the core message
+- Avoid hashtags unless already present
+- Output only the enhanced comment, no explanations`;
+
+  const requestBody = {
+    model: GROQ_MODEL,
+    messages: [
+      {
+        role: 'system',
+        content: systemPrompt
+      },
+      {
+        role: 'user',
+        content: `Original comment: "${comment}"${postText ? `\n\nPost context: ${postText.substring(0, 200)}` : ''}\n\nPlease enhance this comment.`
+      }
+    ],
+    temperature: 0.7,
+    max_tokens: 100,
+    top_p: 0.9,
+    stream: false
+  };
+  
+  const response = await fetch(GROQ_API_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`
+    },
+    body: JSON.stringify(requestBody)
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error?.message || `API request failed: ${response.status}`);
+  }
+
+  const data = await response.json();
+  const enhancedText = data.choices?.[0]?.message?.content;
+  
+  if (!enhancedText) {
+    throw new Error('No enhanced comment generated from API');
+  }
+
+  return enhancedText.trim();
 }
 
 /**
@@ -621,6 +767,8 @@ Instructions:
 - Match the ${tone} tone throughout
 - Make it sound natural and human, not robotic
 - DO NOT add hashtags unless specifically requested in the topic
+- DO NOT wrap the post in quotes or inverted commas
+- Output only the post content, no explanations or formatting
 
 Write the complete post now:`;
 
@@ -652,10 +800,16 @@ Write the complete post now:`;
   }
 
   const data = await response.json();
-  const generatedPost = data.choices[0]?.message?.content?.trim();
+  let generatedPost = data.choices[0]?.message?.content?.trim();
 
   if (!generatedPost) {
     throw new Error('No post generated');
+  }
+
+  // Remove surrounding quotes if present
+  if ((generatedPost.startsWith('"') && generatedPost.endsWith('"')) ||
+      (generatedPost.startsWith("'") && generatedPost.endsWith("'"))) {
+    generatedPost = generatedPost.slice(1, -1);
   }
 
   return generatedPost;
@@ -1077,6 +1231,8 @@ function displayProfileOverlay(profileData) {
       <button class="linksage-generate-summary">✨ Generate AI Summary</button>
       <button class="linksage-copy-json">Copy JSON</button>
       <button class="linksage-view-json">View Raw JSON</button>
+      <button class="linksage-save-profile">💾 Save Profile</button>
+      <button class="linksage-export-csv">📥 Export CSV</button>
     </div>
   `;
 
@@ -1102,6 +1258,89 @@ function displayProfileOverlay(profileData) {
       // Switch to JSON view
       content.innerHTML = `<pre>${JSON.stringify(profileData, null, 2)}</pre>`;
       overlay.querySelector('.linksage-view-json').textContent = 'View Formatted';
+    }
+  });
+
+  overlay.querySelector('.linksage-save-profile').addEventListener('click', async () => {
+    const button = overlay.querySelector('.linksage-save-profile');
+    const originalText = button.textContent;
+    
+    button.textContent = '⏳ Saving...';
+    button.disabled = true;
+
+    try {
+      // Get existing profiles from storage
+      const { savedProfiles = [] } = await chrome.storage.local.get('savedProfiles');
+      
+      // Add timestamp
+      const profileWithTimestamp = {
+        ...profileData,
+        savedAt: new Date().toISOString()
+      };
+      
+      // Add to saved profiles
+      savedProfiles.push(profileWithTimestamp);
+      
+      // Save to storage
+      await chrome.storage.local.set({ savedProfiles });
+      
+      button.textContent = '✓ Profile Saved!';
+      setTimeout(() => {
+        button.textContent = originalText;
+        button.disabled = false;
+      }, 2000);
+    } catch (error) {
+      console.error('🧠 LinkSage: Save profile error:', error);
+      alert('Failed to save profile. Please try again.');
+      button.textContent = originalText;
+      button.disabled = false;
+    }
+  });
+
+  overlay.querySelector('.linksage-export-csv').addEventListener('click', async () => {
+    const button = overlay.querySelector('.linksage-export-csv');
+    const originalText = button.textContent;
+    
+    button.textContent = '⏳ Exporting...';
+    button.disabled = true;
+
+    try {
+      // Get all saved profiles
+      const { savedProfiles = [] } = await chrome.storage.local.get('savedProfiles');
+      
+      if (savedProfiles.length === 0) {
+        alert('No saved profiles to export!');
+        button.textContent = originalText;
+        button.disabled = false;
+        return;
+      }
+
+      // Convert to CSV
+      const csv = convertProfilesToCSV(savedProfiles);
+      
+      // Create blob and download
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      
+      link.setAttribute('href', url);
+      link.setAttribute('download', `linksage-profiles-${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      button.textContent = '✓ Exported!';
+      setTimeout(() => {
+        button.textContent = originalText;
+        button.disabled = false;
+      }, 2000);
+    } catch (error) {
+      console.error('🧠 LinkSage: Export CSV error:', error);
+      alert('Failed to export profiles. Please try again.');
+      button.textContent = originalText;
+      button.disabled = false;
     }
   });
 
@@ -1149,6 +1388,21 @@ function displayProfileOverlay(profileData) {
 }
 
 /**
+ * Escape HTML special characters
+ */
+function escapeHTML(text) {
+  if (!text) return '';
+  const map = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  };
+  return String(text).replace(/[&<>"']/g, char => map[char]);
+}
+
+/**
  * Format profile data into readable HTML
  */
 function formatProfileData(data) {
@@ -1157,8 +1411,8 @@ function formatProfileData(data) {
   let html = `
     <div class="profile-section">
       <div class="profile-header-section">
-        <h2 class="profile-name">${data.Name || 'Unknown'}</h2>
-        ${data.Location ? `<p class="profile-location">📍 ${data.Location.split('\n')[0]}</p>` : ''}
+        <h2 class="profile-name">${escapeHTML(data.Name) || 'Unknown'}</h2>
+        ${data.Location ? `<p class="profile-location">📍 ${escapeHTML(data.Location.split('\n')[0])}</p>` : ''}
       </div>
     </div>
   `;
@@ -1168,8 +1422,8 @@ function formatProfileData(data) {
     html += `
       <div class="profile-section">
         <h3 class="section-title">💼 Professional Info</h3>
-        ${data["Current Role"] ? `<p><strong>Current Role:</strong> ${data["Current Role"]}</p>` : ''}
-        ${data.Headline ? `<p><strong>Headline:</strong> ${data.Headline}</p>` : ''}
+        ${data["Current Role"] ? `<p><strong>Current Role:</strong> ${escapeHTML(data["Current Role"])}</p>` : ''}
+        ${data.Headline ? `<p><strong>Headline:</strong> ${escapeHTML(data.Headline)}</p>` : ''}
       </div>
     `;
   }
@@ -1179,7 +1433,7 @@ function formatProfileData(data) {
     html += `
       <div class="profile-section">
         <h3 class="section-title">📝 About</h3>
-        <p class="profile-summary">${data.Summary}</p>
+        <p class="profile-summary">${escapeHTML(data.Summary)}</p>
       </div>
     `;
   }
@@ -1199,8 +1453,8 @@ function formatProfileData(data) {
       if (contact.Email && contact.Email.length > 0) {
         html += `<div class="contact-group"><strong>Email:</strong><ul class="contact-list">`;
         contact.Email.forEach(email => {
-          const confidenceBadge = `<span class="confidence-badge confidence-${email.confidence.toLowerCase()}">${email.confidence}</span>`;
-          html += `<li>${email.value} ${confidenceBadge}</li>`;
+          const confidenceBadge = `<span class="confidence-badge confidence-${email.confidence.toLowerCase()}">${escapeHTML(email.confidence)}</span>`;
+          html += `<li>${escapeHTML(email.value)} ${confidenceBadge}</li>`;
         });
         html += `</ul></div>`;
       }
@@ -1209,15 +1463,15 @@ function formatProfileData(data) {
       if (contact.Phone && contact.Phone.length > 0) {
         html += `<div class="contact-group"><strong>Phone:</strong><ul class="contact-list">`;
         contact.Phone.forEach(phone => {
-          const confidenceBadge = `<span class="confidence-badge confidence-${phone.confidence.toLowerCase()}">${phone.confidence}</span>`;
-          html += `<li>${phone.value} ${confidenceBadge}</li>`;
+          const confidenceBadge = `<span class="confidence-badge confidence-${phone.confidence.toLowerCase()}">${escapeHTML(phone.confidence)}</span>`;
+          html += `<li>${escapeHTML(phone.value)} ${confidenceBadge}</li>`;
         });
         html += `</ul></div>`;
       }
 
       // Website
       if (contact["Company Website"]) {
-        html += `<div class="contact-group"><strong>Website:</strong> <a href="${contact["Company Website"]}" target="_blank">${contact["Company Website"]}</a></div>`;
+        html += `<div class="contact-group"><strong>Website:</strong> <a href="${escapeHTML(contact["Company Website"])}" target="_blank">${escapeHTML(contact["Company Website"])}</a></div>`;
       }
 
       html += `</div>`;
@@ -1234,9 +1488,9 @@ function formatProfileData(data) {
     data.Experience.forEach(exp => {
       html += `
         <li class="experience-item">
-          <strong>${exp.role}</strong>
-          ${exp.company ? `<br><span class="company-name">${exp.company}</span>` : ''}
-          ${exp.duration ? `<br><span class="duration">${exp.duration}</span>` : ''}
+          <strong>${escapeHTML(exp.role)}</strong>
+          ${exp.company ? `<br><span class="company-name">${escapeHTML(exp.company)}</span>` : ''}
+          ${exp.duration ? `<br><span class="duration">${escapeHTML(exp.duration)}</span>` : ''}
         </li>
       `;
     });
@@ -1253,8 +1507,8 @@ function formatProfileData(data) {
     data.Education.forEach(edu => {
       html += `
         <li class="education-item">
-          <strong>${edu.school}</strong>
-          ${edu.degree ? `<br><span class="degree">${edu.degree}</span>` : ''}
+          <strong>${escapeHTML(edu.school)}</strong>
+          ${edu.degree ? `<br><span class="degree">${escapeHTML(edu.degree)}</span>` : ''}
         </li>
       `;
     });
@@ -1269,7 +1523,7 @@ function formatProfileData(data) {
         <div class="skills-container">
     `;
     data.Skills.forEach(skill => {
-      html += `<span class="skill-tag">${skill}</span>`;
+      html += `<span class="skill-tag">${escapeHTML(skill)}</span>`;
     });
     html += `</div></div>`;
   }
@@ -1282,7 +1536,7 @@ function formatProfileData(data) {
         <div class="interests-container">
     `;
     data.Interests.forEach(interest => {
-      html += `<span class="interest-tag">${interest}</span>`;
+      html += `<span class="interest-tag">${escapeHTML(interest)}</span>`;
     });
     html += `</div></div>`;
   }
@@ -1295,7 +1549,7 @@ function formatProfileData(data) {
         <ul class="accomplishments-list">
     `;
     data.Accomplishments.forEach(accomplishment => {
-      html += `<li>${accomplishment}</li>`;
+      html += `<li>${escapeHTML(accomplishment)}</li>`;
     });
     html += `</ul></div>`;
   }
@@ -1440,6 +1694,83 @@ function injectProfileAnalyzerButton() {
   }
   
   profileButtonInjected = true;
+}
+
+/**
+ * Convert profiles array to CSV format
+ * @param {Array} profiles - Array of profile objects
+ * @returns {string} - CSV formatted string
+ */
+function convertProfilesToCSV(profiles) {
+  if (!profiles || profiles.length === 0) {
+    return '';
+  }
+
+  // Define CSV headers
+  const headers = [
+    'Name',
+    'Current Role',
+    'Headline',
+    'Location',
+    'Summary',
+    'Skills',
+    'Interests',
+    'Experience',
+    'Education',
+    'Email Addresses',
+    'Phone Numbers',
+    'Company Website',
+    'Saved At'
+  ];
+
+  // Escape CSV values
+  const escapeCSV = (value) => {
+    if (!value) return '';
+    const stringValue = String(value);
+    if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
+      return `"${stringValue.replace(/"/g, '""')}"`;
+    }
+    return stringValue;
+  };
+
+  // Convert array to comma-separated string
+  const arrayToString = (arr) => {
+    if (Array.isArray(arr)) {
+      return arr.map(item => {
+        if (typeof item === 'object') {
+          return item.value || item.role || item.school || item.degree || String(item);
+        }
+        return String(item);
+      }).join('; ');
+    }
+    return String(arr);
+  };
+
+  // Create header row
+  let csv = headers.map(escapeCSV).join(',') + '\n';
+
+  // Create data rows
+  profiles.forEach(profile => {
+    const row = [
+      profile.Name || '',
+      profile['Current Role'] || '',
+      profile.Headline || '',
+      profile.Location || '',
+      profile.Summary || '',
+      arrayToString(profile.Skills || []),
+      arrayToString(profile.Interests || []),
+      arrayToString(profile.Experience || []),
+      arrayToString(profile.Education || []),
+      arrayToString(profile['Contact Info']?.Email || []),
+      arrayToString(profile['Contact Info']?.Phone || []),
+      profile['Contact Info']?.['Company Website'] || '',
+      profile.savedAt || new Date().toISOString()
+    ];
+
+    csv += row.map(escapeCSV).join(',') + '\n';
+  });
+
+  return csv;
 }
 
 // Initialize when DOM is ready
