@@ -71,17 +71,17 @@ function injectButtonsToCommentBoxes() {
       return;
     }
     
-    // Check if it's in a feed/article context (not a share box)
-    const isInFeed = div.closest('.feed-shared-update-v2') || 
-                     div.closest('article') ||
-                     div.closest('[class*="feed"]');
+    // Check if it's clearly NOT a share box (main post creation)
     const isShareBox = div.closest('.share-box') || 
                        div.closest('[data-test-id*="share"]') ||
-                       div.closest('[class*="share-creation"]');
+                       div.closest('[class*="share-creation"]') ||
+                       div.closest('.share-box-feed-entry') ||
+                       div.getAttribute('data-test-id')?.includes('share');
     
-    // If it's in feed and not a share box, it's likely a comment box
-    if (isInFeed && !isShareBox) {
+    // Skip share boxes, include everything else
+    if (!isShareBox) {
       commentBoxes.push(div);
+      console.log(`🧠 LinkSage: Found potential comment box`, div);
     }
   });
   
@@ -105,84 +105,90 @@ function injectButtonsToCommentBoxes() {
  * @param {HTMLElement} commentBox - The comment input box
  */
 function injectAutoDraftButton(commentBox) {
-  // Check if buttons already exist for this box
-  const existingButton = commentBox.parentElement?.querySelector('.linksage-auto-draft-btn');
-  if (existingButton) {
-    console.log('🧠 LinkSage: Buttons already exist, skipping');
-    return;
+  try {
+    // Check if buttons already exist for this box
+    const existingButton = commentBox.parentElement?.querySelector('.linksage-auto-draft-btn');
+    if (existingButton) {
+      console.log('🧠 LinkSage: Buttons already exist, skipping');
+      return;
+    }
+
+    // Find the parent container - try multiple strategies
+    let container = commentBox.closest('.comments-comment-box') || 
+                    commentBox.closest('.comments-comment-texteditor') ||
+                    commentBox.closest('.comments-comment-box-container') ||
+                    commentBox.closest('.comments-reply-box') ||
+                    commentBox.closest('[class*="comment"]') ||
+                    commentBox.closest('[class*="reply"]') ||
+                    commentBox.closest('article') ||
+                    commentBox.parentElement?.parentElement ||
+                    commentBox.parentElement;
+
+    if (!container) {
+      console.warn('🧠 LinkSage: Could not find container for button');
+      return;
+    }
+
+    console.log('🧠 LinkSage: Found container, injecting buttons', container);
+
+    // Create button container for both buttons
+    const buttonContainer = document.createElement('div');
+    buttonContainer.className = 'linksage-button-container';
+
+    // Create Auto Draft button
+    const autoDraftButton = document.createElement('button');
+    autoDraftButton.className = 'linksage-auto-draft-btn';
+    autoDraftButton.innerHTML = '✨ Auto Draft';
+    autoDraftButton.title = 'Generate AI comment';
+    autoDraftButton.type = 'button';
+
+    autoDraftButton.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      handleAutoDraft(commentBox, autoDraftButton);
+    });
+
+    // Create Comment Enhancer button
+    const enhancerButton = document.createElement('button');
+    enhancerButton.className = 'linksage-comment-enhancer-btn';
+    enhancerButton.innerHTML = '🚀 Enhance';
+    enhancerButton.title = 'Enhance existing comment with AI';
+    enhancerButton.type = 'button';
+
+    enhancerButton.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      handleCommentEnhancer(commentBox, enhancerButton);
+    });
+
+    // Append both buttons to container
+    buttonContainer.appendChild(autoDraftButton);
+    buttonContainer.appendChild(enhancerButton);
+
+    // Try multiple insertion strategies
+    const buttonGroup = container.querySelector('.comments-comment-box__button-group');
+    const toolbar = container.querySelector('.ql-toolbar');
+    const actionButtons = container.querySelector('[class*="action"]') || 
+                          container.querySelector('[class*="button"]');
+    
+    if (buttonGroup) {
+      console.log('🧠 LinkSage: Inserting into button group');
+      buttonGroup.prepend(buttonContainer);
+    } else if (toolbar) {
+      console.log('🧠 LinkSage: Inserting after toolbar');
+      toolbar.after(buttonContainer);
+    } else if (actionButtons) {
+      console.log('🧠 LinkSage: Inserting after action buttons');
+      actionButtons.after(buttonContainer);
+    } else {
+      console.log('🧠 LinkSage: Inserting after comment box');
+      commentBox.after(buttonContainer);
+    }
+
+    console.log('🧠 LinkSage: Buttons injected successfully ✓');
+  } catch (error) {
+    console.error('🧠 LinkSage: Error injecting buttons', error);
   }
-
-  // Find the parent container - try multiple strategies
-  let container = commentBox.closest('.comments-comment-box') || 
-                  commentBox.closest('.comments-comment-texteditor') ||
-                  commentBox.closest('.comments-comment-box-container') ||
-                  commentBox.closest('.comments-reply-box') ||
-                  commentBox.closest('[class*="comment"]') ||
-                  commentBox.closest('[class*="reply"]') ||
-                  commentBox.closest('article') ||
-                  commentBox.parentElement?.parentElement ||
-                  commentBox.parentElement;
-
-  if (!container) {
-    console.warn('🧠 LinkSage: Could not find container for button');
-    return;
-  }
-
-  // Create button container for both buttons
-  const buttonContainer = document.createElement('div');
-  buttonContainer.className = 'linksage-button-container';
-
-  // Create Auto Draft button
-  const autoDraftButton = document.createElement('button');
-  autoDraftButton.className = 'linksage-auto-draft-btn';
-  autoDraftButton.innerHTML = '✨ Auto Draft';
-  autoDraftButton.title = 'Generate AI comment';
-  autoDraftButton.type = 'button';
-
-  autoDraftButton.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    handleAutoDraft(commentBox, autoDraftButton);
-  });
-
-  // Create Comment Enhancer button
-  const enhancerButton = document.createElement('button');
-  enhancerButton.className = 'linksage-comment-enhancer-btn';
-  enhancerButton.innerHTML = '🚀 Enhance';
-  enhancerButton.title = 'Enhance existing comment with AI';
-  enhancerButton.type = 'button';
-
-  enhancerButton.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    handleCommentEnhancer(commentBox, enhancerButton);
-  });
-
-  // Append both buttons to container
-  buttonContainer.appendChild(autoDraftButton);
-  buttonContainer.appendChild(enhancerButton);
-
-  // Try multiple insertion strategies
-  const buttonGroup = container.querySelector('.comments-comment-box__button-group');
-  const toolbar = container.querySelector('.ql-toolbar');
-  const actionButtons = container.querySelector('[class*="action"]') || 
-                        container.querySelector('[class*="button"]');
-  
-  if (buttonGroup) {
-    console.log('🧠 LinkSage: Inserting into button group');
-    buttonGroup.prepend(buttonContainer);
-  } else if (toolbar) {
-    console.log('🧠 LinkSage: Inserting after toolbar');
-    toolbar.after(buttonContainer);
-  } else if (actionButtons) {
-    console.log('🧠 LinkSage: Inserting after action buttons');
-    actionButtons.after(buttonContainer);
-  } else {
-    console.log('🧠 LinkSage: Inserting after comment box');
-    commentBox.after(buttonContainer);
-  }
-
-  console.log('🧠 LinkSage: Buttons injected successfully ✓');
 }
 
 /**
