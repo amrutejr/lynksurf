@@ -69,7 +69,9 @@ function injectButtonsToCommentBoxes() {
     '.comments-comment-box [contenteditable="true"], ' +
     '.comments-comment-texteditor [contenteditable="true"], ' +
     '.comments-reply-box [contenteditable="true"], ' +
-    '[data-test-id*="comment"] [contenteditable="true"]'
+    '[data-test-id*="comment"] [contenteditable="true"], ' +
+    'article [contenteditable="true"], ' +
+    '.feed-shared-update-v2 [contenteditable="true"]'
   );
   
   console.log(`🧠 LinkSage: Found ${commentBoxes.length} textbox(es)`);
@@ -98,9 +100,12 @@ function injectButtonsToCommentBoxes() {
                        box.getAttribute('aria-label')?.toLowerCase().includes('reply') ||
                        box.getAttribute('data-placeholder')?.toLowerCase().includes('reply');
     
-    console.log(`🧠 LinkSage: Box ${index + 1} - isCommentBox: ${!!isCommentBox}, isInFeed: ${!!isInFeed}, isShareBox: ${!!isShareBox}, isReplyBox: ${!!isReplyBox}`);
+    // Check if it's a generic contenteditable in feed/article (catch all variations)
+    const isGenericCommentBox = isInFeed && !isShareBox;
+    
+    console.log(`🧠 LinkSage: Box ${index + 1} - isCommentBox: ${!!isCommentBox}, isInFeed: ${!!isInFeed}, isShareBox: ${!!isShareBox}, isReplyBox: ${!!isReplyBox}, isGenericCommentBox: ${!!isGenericCommentBox}`);
 
-    if ((isCommentBox || isInFeed) && !isShareBox && !isReplyBox) {
+    if ((isCommentBox || isGenericCommentBox) && !isShareBox) {
       console.log(`🧠 LinkSage: Injecting button for box ${index + 1}`);
       injectAutoDraftButton(box);
       processedBoxes.add(box);
