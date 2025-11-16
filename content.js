@@ -60,8 +60,17 @@ function observeCommentBoxes() {
  * Find all LinkedIn comment boxes and inject Auto Draft button
  */
 function injectButtonsToCommentBoxes() {
-  // LinkedIn comment boxes are typically div elements with role="textbox"
-  const commentBoxes = document.querySelectorAll('div[role="textbox"][contenteditable="true"]');
+  // LinkedIn comment boxes can have different structures - use multiple selectors
+  const commentBoxes = document.querySelectorAll(
+    'div[role="textbox"][contenteditable="true"], ' +
+    '[contenteditable="true"][data-placeholder*="comment" i], ' +
+    '[contenteditable="true"][aria-label*="comment" i], ' +
+    '[contenteditable="true"][aria-label*="reply" i], ' +
+    '.comments-comment-box [contenteditable="true"], ' +
+    '.comments-comment-texteditor [contenteditable="true"], ' +
+    '.comments-reply-box [contenteditable="true"], ' +
+    '[data-test-id*="comment"] [contenteditable="true"]'
+  );
   
   console.log(`🧠 LinkSage: Found ${commentBoxes.length} textbox(es)`);
   
@@ -112,11 +121,16 @@ function injectAutoDraftButton(commentBox) {
     return;
   }
 
-  // Find the parent container
-  const container = commentBox.closest('.comments-comment-box') || 
-                   commentBox.closest('.comments-comment-texteditor') ||
-                   commentBox.closest('.comments-comment-box-container') ||
-                   commentBox.parentElement;
+  // Find the parent container - try multiple strategies
+  let container = commentBox.closest('.comments-comment-box') || 
+                  commentBox.closest('.comments-comment-texteditor') ||
+                  commentBox.closest('.comments-comment-box-container') ||
+                  commentBox.closest('.comments-reply-box') ||
+                  commentBox.closest('[class*="comment"]') ||
+                  commentBox.closest('[class*="reply"]') ||
+                  commentBox.closest('article') ||
+                  commentBox.parentElement?.parentElement ||
+                  commentBox.parentElement;
 
   if (!container) {
     console.warn('🧠 LinkSage: Could not find container for button');
@@ -160,6 +174,8 @@ function injectAutoDraftButton(commentBox) {
   // Try multiple insertion strategies
   const buttonGroup = container.querySelector('.comments-comment-box__button-group');
   const toolbar = container.querySelector('.ql-toolbar');
+  const actionButtons = container.querySelector('[class*="action"]') || 
+                        container.querySelector('[class*="button"]');
   
   if (buttonGroup) {
     console.log('🧠 LinkSage: Inserting into button group');
@@ -167,6 +183,9 @@ function injectAutoDraftButton(commentBox) {
   } else if (toolbar) {
     console.log('🧠 LinkSage: Inserting after toolbar');
     toolbar.after(buttonContainer);
+  } else if (actionButtons) {
+    console.log('🧠 LinkSage: Inserting after action buttons');
+    actionButtons.after(buttonContainer);
   } else {
     console.log('🧠 LinkSage: Inserting after comment box');
     commentBox.after(buttonContainer);
