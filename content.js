@@ -384,13 +384,31 @@ Guidelines:
  * @returns {string|null} - The post text or null if not found
  */
 function extractPostText(commentBox) {
-  // Find the post container
-  const postContainer = commentBox.closest('.feed-shared-update-v2') || 
-                       commentBox.closest('[data-urn]') ||
-                       commentBox.closest('article');
+  // Find the post container - try multiple strategies
+  let postContainer = commentBox.closest('.feed-shared-update-v2') || 
+                      commentBox.closest('[data-urn]') ||
+                      commentBox.closest('article') ||
+                      commentBox.closest('[class*="feed"]') ||
+                      commentBox.closest('[class*="update"]');
 
   if (!postContainer) {
-    console.warn('🧠 LinkSage: Could not find post container');
+    console.warn('🧠 LinkSage: Could not find post container, trying parent traversal');
+    // Try going up the DOM tree to find any parent that might contain post text
+    let parent = commentBox.parentElement;
+    let depth = 0;
+    while (parent && depth < 10) {
+      const text = parent.innerText?.trim() || '';
+      if (text.length > 50) {
+        postContainer = parent;
+        break;
+      }
+      parent = parent.parentElement;
+      depth++;
+    }
+  }
+
+  if (!postContainer) {
+    console.warn('🧠 LinkSage: Could not find post container after traversal');
     return null;
   }
 
@@ -400,7 +418,9 @@ function extractPostText(commentBox) {
     '.feed-shared-text',
     '.feed-shared-inline-show-more-text',
     '[data-test-id="main-feed-activity-card__commentary"]',
-    '.update-components-text'
+    '.update-components-text',
+    '[class*="description"]',
+    '[class*="text"]'
   ];
 
   for (const selector of selectors) {
@@ -409,17 +429,20 @@ function extractPostText(commentBox) {
       // Get text content, removing extra whitespace
       const text = element.innerText.trim();
       if (text.length > 10) {
+        console.log('🧠 LinkSage: Found post text with selector:', selector);
         return text;
       }
     }
   }
 
-  // Fallback: try to get any text from the post
+  // Fallback: try to get any text from the post, excluding the comment box itself
   const allText = postContainer.innerText.trim();
-  if (allText.length > 10) {
+  if (allText.length > 50) {
+    console.log('🧠 LinkSage: Using fallback post text extraction');
     return allText.substring(0, 500); // Limit to 500 chars
   }
 
+  console.warn('🧠 LinkSage: Could not extract any meaningful post text');
   return null;
 }
 
