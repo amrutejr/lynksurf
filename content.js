@@ -61,18 +61,29 @@ function observeCommentBoxes() {
  */
 function injectButtonsToCommentBoxes() {
   // LinkedIn comment boxes can have different structures - use multiple selectors
-  const commentBoxes = document.querySelectorAll(
-    'div[role="textbox"][contenteditable="true"], ' +
-    '[contenteditable="true"][data-placeholder*="comment" i], ' +
-    '[contenteditable="true"][aria-label*="comment" i], ' +
-    '[contenteditable="true"][aria-label*="reply" i], ' +
-    '.comments-comment-box [contenteditable="true"], ' +
-    '.comments-comment-texteditor [contenteditable="true"], ' +
-    '.comments-reply-box [contenteditable="true"], ' +
-    '[data-test-id*="comment"] [contenteditable="true"], ' +
-    'article [contenteditable="true"], ' +
-    '.feed-shared-update-v2 [contenteditable="true"]'
-  );
+  // Start with a catch-all for contenteditable divs, then filter
+  const allEditableDivs = document.querySelectorAll('[contenteditable="true"]');
+  const commentBoxes = [];
+  
+  allEditableDivs.forEach(div => {
+    // Skip if already processed
+    if (div.classList.contains(PROCESSED_CLASS)) {
+      return;
+    }
+    
+    // Check if it's in a feed/article context (not a share box)
+    const isInFeed = div.closest('.feed-shared-update-v2') || 
+                     div.closest('article') ||
+                     div.closest('[class*="feed"]');
+    const isShareBox = div.closest('.share-box') || 
+                       div.closest('[data-test-id*="share"]') ||
+                       div.closest('[class*="share-creation"]');
+    
+    // If it's in feed and not a share box, it's likely a comment box
+    if (isInFeed && !isShareBox) {
+      commentBoxes.push(div);
+    }
+  });
   
   console.log(`🧠 LinkSage: Found ${commentBoxes.length} textbox(es)`);
   
@@ -82,35 +93,10 @@ function injectButtonsToCommentBoxes() {
       return;
     }
 
-    // Check if this is a comment box (not a post creation box)
-    const isCommentBox = box.closest('.comments-comment-box') || 
-                         box.closest('.comments-comment-texteditor') ||
-                         box.closest('[data-test-id*="comment"]') ||
-                         box.getAttribute('aria-label')?.toLowerCase().includes('comment') ||
-                         box.getAttribute('data-placeholder')?.toLowerCase().includes('comment');
-
-    // More lenient check - if it's in the feed and not the main share box
-    const isInFeed = box.closest('.feed-shared-update-v2') || box.closest('article');
-    const isShareBox = box.closest('.share-box') || box.closest('[data-test-id*="share"]');
-    
-    // Check if this is a reply to another comment (nested comment)
-    const isReplyBox = box.closest('.comments-reply-box') || 
-                       box.closest('.comments-comment-item__nested-comment-box') ||
-                       box.closest('[class*="reply"]') ||
-                       box.getAttribute('aria-label')?.toLowerCase().includes('reply') ||
-                       box.getAttribute('data-placeholder')?.toLowerCase().includes('reply');
-    
-    // Check if it's a generic contenteditable in feed/article (catch all variations)
-    const isGenericCommentBox = isInFeed && !isShareBox;
-    
-    console.log(`🧠 LinkSage: Box ${index + 1} - isCommentBox: ${!!isCommentBox}, isInFeed: ${!!isInFeed}, isShareBox: ${!!isShareBox}, isReplyBox: ${!!isReplyBox}, isGenericCommentBox: ${!!isGenericCommentBox}`);
-
-    if ((isCommentBox || isGenericCommentBox) && !isShareBox) {
-      console.log(`🧠 LinkSage: Injecting button for box ${index + 1}`);
-      injectAutoDraftButton(box);
-      processedBoxes.add(box);
-      box.classList.add(PROCESSED_CLASS);
-    }
+    console.log(`🧠 LinkSage: Injecting button for box ${index + 1}`);
+    injectAutoDraftButton(box);
+    processedBoxes.add(box);
+    box.classList.add(PROCESSED_CLASS);
   });
 }
 
