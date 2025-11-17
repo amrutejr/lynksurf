@@ -3,41 +3,85 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LinkSage Settings</title>
-  <link rel="stylesheet" href="style.css">
+  <title>LynkSurf</title>
+  <link rel="stylesheet" href="popup-styles.css">
 </head>
 <body>
-  <div class="container">
-    <h1><span class="emoji">🧠</span> LinkSage</h1>
-    <p class="subtitle">AI-powered LinkedIn comment assistant</p>
-
-    <div class="info-box">
-      <p style="margin: 0; font-size: 13px; color: #155724; background: #d4edda; padding: 12px; border-radius: 6px; border: 1px solid #c3e6cb;">
-        ✓ <strong>Ready to use!</strong> API key is pre-configured. Just choose your tone below.
-      </p>
+  <div class="popup-container">
+    <!-- Header -->
+    <div class="popup-header">
+      <div class="header-title">
+        <span class="header-icon">✨</span>
+        <span>LynkSurf</span>
+      </div>
+      <button class="close-btn" id="closeBtn">&times;</button>
     </div>
 
-    <div class="divider"></div>
-
-    <div class="form-group">
-      <label for="persona">Your Persona</label>
-      <textarea id="persona" rows="4" placeholder="Describe yourself briefly (e.g., 'I'm a software engineer with 5 years of experience in web development, passionate about AI and machine learning')"></textarea>
-      <p class="hint">Help the AI generate more personalized comments based on your background</p>
+    <!-- Tabs -->
+    <div class="tabs-container">
+      <button class="tab-btn active" data-tab="enhance">
+        <span class="tab-icon">✨</span>
+        <span>Enhance</span>
+      </button>
+      <button class="tab-btn" data-tab="database">
+        <span class="tab-icon">📊</span>
+        <span>DataBase</span>
+      </button>
     </div>
 
-    <div class="form-group">
-      <label for="tone">Comment Tone</label>
-      <select id="tone">
-        <option value="professional">Professional</option>
-        <option value="friendly">Friendly</option>
-        <option value="thoughtful">Thoughtful</option>
-      </select>
-      <p class="hint">Choose the tone for generated comments</p>
+    <!-- Tab Content -->
+    <div class="tab-content">
+      <!-- Enhance Tab -->
+      <div class="tab-pane active" id="enhance-tab">
+        <div class="section-title">Select Tone</div>
+        
+        <div class="tone-grid">
+          <div class="tone-card" data-tone="professional">
+            <div class="tone-icon">💼</div>
+            <div class="tone-name">Professional</div>
+          </div>
+          <div class="tone-card" data-tone="friendly">
+            <div class="tone-icon">😊</div>
+            <div class="tone-name">Friendly</div>
+          </div>
+          <div class="tone-card" data-tone="casual">
+            <div class="tone-icon">👋</div>
+            <div class="tone-name">Casual</div>
+          </div>
+          <div class="tone-card" data-tone="bold">
+            <div class="tone-icon">⚡</div>
+            <div class="tone-name">Bold</div>
+          </div>
+        </div>
+
+        <button class="enhance-btn" id="enhanceBtn">
+          <span class="btn-icon">✨</span>
+          <span>Save Changes</span>
+        </button>
+      </div>
+
+      <!-- DataBase Tab -->
+      <div class="tab-pane" id="database-tab">
+        <div class="database-content">
+          <div class="profiles-table-wrapper">
+            <table class="profiles-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="profilesTableBody">
+                <tr class="empty-row">
+                  <td colspan="3">No profiles saved yet</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
-
-    <button id="saveBtn">Save Settings</button>
-
-    <div class="status" id="status"></div>
   </div>
 
   <script src="popup.js"></script>

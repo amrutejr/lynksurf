@@ -13,6 +13,7 @@ const PROCESSED_CLASS = 'linksage-processed';
 // Track processed comment boxes and share boxes
 const processedBoxes = new WeakSet();
 const processedShareBoxes = new WeakSet();
+const processedContainers = new WeakSet();
 
 /**
  * Initialize the extension
@@ -78,11 +79,20 @@ function injectButtonsToCommentBoxes() {
                        div.closest('.share-box-feed-entry') ||
                        div.getAttribute('data-test-id')?.includes('share');
     
-    // Skip share boxes, include everything else
-    if (!isShareBox) {
-      commentBoxes.push(div);
-      console.log(`🧠 LinkSage: Found potential comment box`, div);
+    // Skip share boxes
+    if (isShareBox) {
+      return;
     }
+    
+    // Skip if this div is nested inside another contenteditable div
+    const parentEditableDiv = div.parentElement?.closest('[contenteditable="true"]');
+    if (parentEditableDiv && !parentEditableDiv.classList.contains(PROCESSED_CLASS)) {
+      console.log(`🧠 LinkSage: Skipping nested contenteditable div`);
+      return;
+    }
+    
+    commentBoxes.push(div);
+    console.log(`🧠 LinkSage: Found potential comment box`, div);
   });
   
   console.log(`🧠 LinkSage: Found ${commentBoxes.length} textbox(es)`);
@@ -106,13 +116,6 @@ function injectButtonsToCommentBoxes() {
  */
 function injectAutoDraftButton(commentBox) {
   try {
-    // Check if buttons already exist for this box
-    const existingButton = commentBox.parentElement?.querySelector('.linksage-auto-draft-btn');
-    if (existingButton) {
-      console.log('🧠 LinkSage: Buttons already exist, skipping');
-      return;
-    }
-
     // Find the parent container - try multiple strategies
     let container = commentBox.closest('.comments-comment-box') || 
                     commentBox.closest('.comments-comment-texteditor') ||
@@ -129,7 +132,22 @@ function injectAutoDraftButton(commentBox) {
       return;
     }
 
+    // Skip if this container has already been processed
+    if (processedContainers.has(container)) {
+      console.log('🧠 LinkSage: Container already processed, skipping');
+      return;
+    }
+
+    // Check if buttons already exist in the entire container
+    const existingButton = container.querySelector('.linksage-auto-draft-btn');
+    if (existingButton) {
+      console.log('🧠 LinkSage: Buttons already exist, skipping');
+      processedContainers.add(container);
+      return;
+    }
+
     console.log('🧠 LinkSage: Found container, injecting buttons', container);
+    processedContainers.add(container);
 
     // Create button container for both buttons
     const buttonContainer = document.createElement('div');
