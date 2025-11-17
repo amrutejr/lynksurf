@@ -1333,16 +1333,13 @@ function displayProfileOverlay(profileData) {
   overlay.className = 'linksage-profile-overlay';
   overlay.innerHTML = `
     <div class="linksage-overlay-header">
-      <h3>🧠 LinkSage Profile Analysis</h3>
+      <h3>✨ LinkSage Profile Analysis</h3>
       <button class="linksage-overlay-close" title="Close">×</button>
     </div>
     <div class="linksage-overlay-content">
-      ${formatProfileData(profileData)}
+      <div id="profileContent">Loading AI analysis...</div>
     </div>
     <div class="linksage-overlay-footer">
-      <button class="linksage-generate-summary">✨ Generate AI Summary</button>
-      <button class="linksage-copy-json">Copy JSON</button>
-      <button class="linksage-view-json">View Raw JSON</button>
       <button class="linksage-save-profile">💾 Save Profile</button>
       <button class="linksage-export-csv">📥 Export CSV</button>
     </div>
@@ -1353,24 +1350,6 @@ function displayProfileOverlay(profileData) {
   // Add event listeners
   overlay.querySelector('.linksage-overlay-close').addEventListener('click', () => {
     overlay.remove();
-  });
-
-  overlay.querySelector('.linksage-copy-json').addEventListener('click', () => {
-    navigator.clipboard.writeText(JSON.stringify(profileData, null, 2));
-    alert('Profile data copied to clipboard!');
-  });
-
-  overlay.querySelector('.linksage-view-json').addEventListener('click', () => {
-    const content = overlay.querySelector('.linksage-overlay-content');
-    if (content.querySelector('pre')) {
-      // Switch back to formatted view
-      content.innerHTML = formatProfileData(profileData);
-      overlay.querySelector('.linksage-view-json').textContent = 'View Raw JSON';
-    } else {
-      // Switch to JSON view
-      content.innerHTML = `<pre>${JSON.stringify(profileData, null, 2)}</pre>`;
-      overlay.querySelector('.linksage-view-json').textContent = 'View Formatted';
-    }
   });
 
   overlay.querySelector('.linksage-save-profile').addEventListener('click', async () => {
@@ -1456,47 +1435,143 @@ function displayProfileOverlay(profileData) {
     }
   });
 
-  overlay.querySelector('.linksage-generate-summary').addEventListener('click', async () => {
-    const button = overlay.querySelector('.linksage-generate-summary');
-    const originalText = button.textContent;
-    
-    button.textContent = '⏳ Generating...';
-    button.disabled = true;
+  // Generate AI analysis
+  generateProfileAnalysis(profileData, overlay);
+}
 
-    try {
-      const aiSummary = await generateAISummary(profileData);
-      
-      if (aiSummary) {
-        // Find or create AI summary section
-        const content = overlay.querySelector('.linksage-overlay-content');
-        let summarySection = content.querySelector('.ai-summary-section');
-        
-        if (!summarySection) {
-          summarySection = document.createElement('div');
-          summarySection.className = 'profile-section ai-summary-section';
-          content.insertBefore(summarySection, content.firstChild.nextSibling);
-        }
-        
-        summarySection.innerHTML = `
-          <h3 class="section-title">🤖 AI-Generated Summary</h3>
-          <p class="ai-summary-text">${aiSummary}</p>
-        `;
-        
-        button.textContent = '✓ Summary Generated';
-        setTimeout(() => {
-          button.textContent = originalText;
-          button.disabled = false;
-        }, 2000);
-      } else {
-        throw new Error('Failed to generate summary');
-      }
-    } catch (error) {
-      console.error('🧠 LinkSage: Summary generation error:', error);
-      alert('Failed to generate AI summary. Please try again.');
-      button.textContent = originalText;
-      button.disabled = false;
+/**
+ * Generate AI-powered profile analysis
+ */
+async function generateProfileAnalysis(profileData, overlay) {
+  const contentDiv = overlay.querySelector('#profileContent');
+  
+  try {
+    // Create prompt for comprehensive analysis
+    const prompt = `Analyze this LinkedIn profile and provide insights in JSON format:
+
+Name: ${profileData.Name}
+Headline: ${profileData.Headline}
+Current Role: ${profileData['Current Role']}
+Location: ${profileData.Location}
+Skills: ${profileData.Skills.slice(0, 10).join(', ')}
+Experience: ${profileData.Experience.slice(0, 3).map(e => e.role).join(', ')}
+Summary: ${profileData.Summary}
+
+Provide a JSON response with this exact structure:
+{
+  "style": "One word describing their professional style (e.g., Casual, Professional, Innovative)",
+  "tone": "One word describing their communication tone (e.g., Friendly, Formal, Bold)",
+  "strengths": ["strength 1", "strength 2", "strength 3"],
+  "areasToImprove": ["area 1", "area 2"],
+  "suggestedImprovements": ["suggestion 1", "suggestion 2", "suggestion 3"]
+}
+
+Return ONLY valid JSON, no other text.`;
+
+    const response = await fetch(GROQ_API_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${GROQ_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        messages: [
+          {
+            role: 'user',
+            content: prompt
+          }
+        ],
+        max_tokens: 500,
+        temperature: 0.7
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('API call failed');
     }
-  });
+
+    const data = await response.json();
+    const analysisText = data.choices[0].message.content.trim();
+    
+    // Parse JSON response
+    const analysis = JSON.parse(analysisText);
+
+    // Build HTML
+    let html = `
+      <div class="profile-header-section">
+        <h2 class="profile-name">${escapeHTML(profileData.Name)}</h2>
+        <p class="profile-headline">${escapeHTML(profileData.Headline || profileData['Current Role'] || 'Professional')}</p>
+      </div>
+
+      <div class="profile-style-tone">
+        <div class="style-box">
+          <div class="style-label">Style</div>
+          <div class="style-value">${escapeHTML(analysis.style || 'Professional')}</div>
+        </div>
+        <div class="tone-box">
+          <div class="tone-label">Tone</div>
+          <div class="tone-value">${escapeHTML(analysis.tone || 'Professional')}</div>
+        </div>
+      </div>
+
+      <div class="profile-section strengths-section">
+        <h3 class="section-title">📈 Strengths</h3>
+        <ul class="strengths-list">
+    `;
+
+    if (analysis.strengths && Array.isArray(analysis.strengths)) {
+      analysis.strengths.forEach(strength => {
+        html += `<li><span class="checkmark">✓</span>${escapeHTML(strength)}</li>`;
+      });
+    }
+
+    html += `
+        </ul>
+      </div>
+
+      <div class="profile-section areas-section">
+        <h3 class="section-title">⚠️ Areas to Improve</h3>
+        <ul class="areas-list">
+    `;
+
+    if (analysis.areasToImprove && Array.isArray(analysis.areasToImprove)) {
+      analysis.areasToImprove.forEach(area => {
+        html += `<li><span class="bullet">•</span>${escapeHTML(area)}</li>`;
+      });
+    }
+
+    html += `
+        </ul>
+      </div>
+
+      <div class="profile-section suggestions-section">
+        <h3 class="section-title">💡 Suggested Improvements</h3>
+        <div class="suggestions-list">
+    `;
+
+    if (analysis.suggestedImprovements && Array.isArray(analysis.suggestedImprovements)) {
+      analysis.suggestedImprovements.forEach(suggestion => {
+        html += `<div class="suggestion-box">${escapeHTML(suggestion)}</div>`;
+      });
+    }
+
+    html += `
+        </div>
+      </div>
+    `;
+
+    contentDiv.innerHTML = html;
+
+  } catch (error) {
+    console.error('🧠 LinkSage: Profile analysis error:', error);
+    contentDiv.innerHTML = `
+      <div class="error-message">
+        <p>⚠️ Failed to generate AI analysis</p>
+        <p style="font-size: 13px; color: #666;">${error.message}</p>
+      </div>
+    `;
+  }
 }
 
 /**
@@ -1884,6 +1959,22 @@ function convertProfilesToCSV(profiles) {
 
   return csv;
 }
+
+/**
+ * Handle messages from popup
+ */
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === 'extractProfileForMessage') {
+    // Extract profile data for custom message generation
+    extractProfileData().then(profileData => {
+      sendResponse({ profileData });
+    }).catch(error => {
+      console.error('Error extracting profile:', error);
+      sendResponse({ error: error.message });
+    });
+    return true; // Keep the message channel open for async response
+  }
+});
 
 // Initialize when DOM is ready
 if (document.readyState === 'loading') {

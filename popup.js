@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initializeButtons();
   loadSettings();
   loadProfiles();
+  initializeCustomMessage();
 });
 
 /**
@@ -258,3 +259,202 @@ function addProfile(name, email) {
     });
   });
 }
+
+/**
+ * Initialize Custom Message tab functionality
+ */
+function initializeCustomMessage() {
+  const generateBtn = document.getElementById('generateMessageBtn');
+  const copyBtn = document.getElementById('copyMessageBtn');
+  const regenerateBtn = document.getElementById('regenerateBtn');
+
+  // Check if we're on a profile page
+  checkIfOnProfilePage();
+
+  if (generateBtn) {
+    generateBtn.addEventListener('click', generateCustomMessage);
+  }
+
+  if (copyBtn) {
+    copyBtn.addEventListener('click', copyMessageToClipboard);
+  }
+
+  if (regenerateBtn) {
+    regenerateBtn.addEventListener('click', generateCustomMessage);
+  }
+}
+
+/**
+ * Check if current page is a LinkedIn profile page
+ */
+function checkIfOnProfilePage() {
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    const currentTab = tabs[0];
+    const isProfilePage = currentTab.url.includes('/in/') && 
+                         !currentTab.url.includes('/feed') &&
+                         !currentTab.url.includes('/messaging');
+
+    const customMessageTab = document.querySelector('[data-tab="custom-message"]');
+    const customMessagePane = document.getElementById('custom-message-tab');
+    const generateBtn = document.getElementById('generateMessageBtn');
+
+    if (!isProfilePage) {
+      // Disable the tab and show message
+      if (customMessageTab) {
+        customMessageTab.style.opacity = '0.5';
+        customMessageTab.style.cursor = 'not-allowed';
+        customMessageTab.style.pointerEvents = 'none';
+      }
+      if (customMessagePane) {
+        customMessagePane.innerHTML = `
+          <div style="padding: 24px; text-align: center; color: #9ca3af;">
+            <p style="font-size: 16px; margin-bottom: 8px;">📍 Profile Page Only</p>
+            <p style="font-size: 14px;">This feature only works when viewing a LinkedIn profile.</p>
+            <p style="font-size: 13px; margin-top: 12px; color: #d1d5db;">Navigate to a profile page to use this feature.</p>
+          </div>
+        `;
+      }
+    } else {
+      // Enable the tab
+      if (customMessageTab) {
+        customMessageTab.style.opacity = '1';
+        customMessageTab.style.cursor = 'pointer';
+        customMessageTab.style.pointerEvents = 'auto';
+      }
+      if (generateBtn) {
+        generateBtn.disabled = false;
+      }
+    }
+  });
+}
+
+/**
+ * Generate custom welcome message based on profile
+ */
+function generateCustomMessage() {
+  const generateBtn = document.getElementById('generateMessageBtn');
+  generateBtn.disabled = true;
+  generateBtn.innerHTML = '<span class="btn-icon">✨</span><span>Generating...</span>';
+
+  // Get profile data from the current page
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    if (!tabs || !tabs[0]) {
+      alert('Error: Could not find active tab');
+      generateBtn.disabled = false;
+      generateBtn.innerHTML = '<span class="btn-icon">✨</span><span>Generate Message</span>';
+      return;
+    }
+
+    chrome.tabs.sendMessage(
+      tabs[0].id,
+      { action: 'extractProfileForMessage' },
+      async (response) => {
+        try {
+          // Check for chrome errors
+          if (chrome.runtime.lastError) {
+            throw new Error(chrome.runtime.lastError.message || 'Failed to communicate with page');
+          }
+
+          if (!response) {
+            throw new Error('No response from page. Make sure you are on a LinkedIn profile page.');
+          }
+
+          if (response.error) {
+            throw new Error(response.error);
+          }
+
+          if (!response.profileData) {
+            throw new Error('Could not extract profile data from the page');
+          }
+
+          const profileData = response.profileData;
+          const profileName = profileData.Name || 'there';
+
+          // Create prompt for AI based on profile data
+          const prompt = `Generate a warm, personalized welcome message for ${profileName}.
+
+Profile Information:
+- Role: ${profileData.Headline || profileData['Current Role'] || 'Professional'}
+- Location: ${profileData.Location || 'Not specified'}
+- Skills: ${(profileData.Skills && profileData.Skills.length > 0) ? profileData.Skills.slice(0, 5).join(', ') : 'Not specified'}
+- Experience: ${(profileData.Experience && profileData.Experience.length > 0) ? profileData.Experience.slice(0, 2).map(e => e.role).join(', ') : 'Not specified'}
+
+The message should:
+- Be friendly and professional
+- Reference their name and expertise naturally
+- Be concise (2-3 sentences max)
+- Feel genuine and not generic
+- Be suitable for a first connection message
+
+Generate only the message, no additional text or formatting.`;
+
+          // Call Groq API using pre-configured key
+          const apiResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer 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`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              model: 'llama-3.3-70b-versatile',
+              messages: [
+                {
+                  role: 'user',
+                  content: prompt
+                }
+              ],
+              max_tokens: 150,
+              temperature: 0.7
+            })
+          });
+
+          if (!apiResponse.ok) {
+            const errorData = await apiResponse.json();
+            throw new Error(errorData.error?.message || 'Failed to generate message. Please try again.');
+          }
+
+          const data = await apiResponse.json();
+          const generatedMessage = data.choices[0].message.content.trim();
+
+          // Display the message
+          document.getElementById('generatedMessage').textContent = generatedMessage;
+          document.getElementById('messagePreview').style.display = 'block';
+
+          // Store the current message for copy functionality
+          window.currentMessage = generatedMessage;
+
+        } catch (error) {
+          console.error('Error generating message:', error);
+          alert('Error: ' + error.message);
+        } finally {
+          generateBtn.disabled = false;
+          generateBtn.innerHTML = '<span class="btn-icon">✨</span><span>Generate Message</span>';
+        }
+      }
+    );
+  });
+}
+
+/**
+ * Copy generated message to clipboard
+ */
+function copyMessageToClipboard() {
+  if (!window.currentMessage) {
+    alert('No message to copy');
+    return;
+  }
+
+  navigator.clipboard.writeText(window.currentMessage).then(() => {
+    const copyBtn = document.getElementById('copyMessageBtn');
+    const originalText = copyBtn.innerHTML;
+    copyBtn.innerHTML = '<span>✓</span><span>Copied!</span>';
+
+    setTimeout(() => {
+      copyBtn.innerHTML = originalText;
+    }, 2000);
+  }).catch(err => {
+    console.error('Failed to copy:', err);
+    alert('Failed to copy message');
+  });
+}
+
