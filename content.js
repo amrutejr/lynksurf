@@ -1,5 +1,5 @@
 /**
- * LinkSage Content Script
+ * LynkSurf Content Script
  * Detects LinkedIn comment boxes and injects AI-powered comment drafting button
  */
 
@@ -19,7 +19,7 @@ const processedContainers = new WeakSet();
  * Initialize the extension
  */
 function init() {
-  console.log('🧠 LinkSage: Initialized on LinkedIn');
+  console.log('🧠 LynkSurf: Initialized on LinkedIn');
 
   // Start observing for comment boxes
   observeCommentBoxes();
@@ -87,15 +87,15 @@ function injectButtonsToCommentBoxes() {
     // Skip if this div is nested inside another contenteditable div
     const parentEditableDiv = div.parentElement?.closest('[contenteditable="true"]');
     if (parentEditableDiv && !parentEditableDiv.classList.contains(PROCESSED_CLASS)) {
-      console.log(`🧠 LinkSage: Skipping nested contenteditable div`);
+      console.log(`🧠 LynkSurf: Skipping nested contenteditable div`);
       return;
     }
 
     commentBoxes.push(div);
-    console.log(`🧠 LinkSage: Found potential comment box`, div);
+    console.log(`🧠 LynkSurf: Found potential comment box`, div);
   });
 
-  console.log(`🧠 LinkSage: Found ${commentBoxes.length} textbox(es)`);
+  console.log(`🧠 LynkSurf: Found ${commentBoxes.length} textbox(es)`);
 
   commentBoxes.forEach((box, index) => {
     // Skip if already processed
@@ -103,7 +103,7 @@ function injectButtonsToCommentBoxes() {
       return;
     }
 
-    console.log(`🧠 LinkSage: Injecting button for box ${index + 1}`);
+    console.log(`🧠 LynkSurf: Injecting button for box ${index + 1}`);
     injectAutoDraftButton(box);
     processedBoxes.add(box);
     box.classList.add(PROCESSED_CLASS);
@@ -128,25 +128,25 @@ function injectAutoDraftButton(commentBox) {
       commentBox.parentElement;
 
     if (!container) {
-      console.warn('🧠 LinkSage: Could not find container for button');
+      console.warn('🧠 LynkSurf: Could not find container for button');
       return;
     }
 
     // Skip if this container has already been processed
     if (processedContainers.has(container)) {
-      console.log('🧠 LinkSage: Container already processed, skipping');
+      console.log('🧠 LynkSurf: Container already processed, skipping');
       return;
     }
 
     // Check if buttons already exist in the entire container
     const existingButton = container.querySelector('.linksage-auto-draft-btn');
     if (existingButton) {
-      console.log('🧠 LinkSage: Buttons already exist, skipping');
+      console.log('🧠 LynkSurf: Buttons already exist, skipping');
       processedContainers.add(container);
       return;
     }
 
-    console.log('🧠 LinkSage: Found container, injecting buttons', container);
+    console.log('🧠 LynkSurf: Found container, injecting buttons', container);
     processedContainers.add(container);
 
     // Create button container for both buttons
@@ -190,22 +190,22 @@ function injectAutoDraftButton(commentBox) {
       container.querySelector('[class*="button"]');
 
     if (buttonGroup) {
-      console.log('🧠 LinkSage: Inserting into button group');
+      console.log('🧠 LynkSurf: Inserting into button group');
       buttonGroup.prepend(buttonContainer);
     } else if (toolbar) {
-      console.log('🧠 LinkSage: Inserting after toolbar');
+      console.log('🧠 LynkSurf: Inserting after toolbar');
       toolbar.after(buttonContainer);
     } else if (actionButtons) {
-      console.log('🧠 LinkSage: Inserting after action buttons');
+      console.log('🧠 LynkSurf: Inserting after action buttons');
       actionButtons.after(buttonContainer);
     } else {
-      console.log('🧠 LinkSage: Inserting after comment box');
+      console.log('🧠 LynkSurf: Inserting after comment box');
       commentBox.after(buttonContainer);
     }
 
-    console.log('🧠 LinkSage: Buttons injected successfully ✓');
+    console.log('🧠 LynkSurf: Buttons injected successfully ✓');
   } catch (error) {
-    console.error('🧠 LinkSage: Error injecting buttons', error);
+    console.error('🧠 LynkSurf: Error injecting buttons', error);
   }
 }
 
@@ -228,7 +228,7 @@ async function handleAutoDraft(commentBox, button) {
       throw new Error('Could not find post text. Please try again.');
     }
 
-    console.log('🧠 LinkSage: Extracted post text:', postText.substring(0, 100) + '...');
+    console.log('🧠 LynkSurf: Extracted post text:', postText.substring(0, 100) + '...');
 
     // Get settings (tone preference and persona)
     const { commentTone, userPersona } = await chrome.storage.local.get(['commentTone', 'userPersona']);
@@ -239,7 +239,7 @@ async function handleAutoDraft(commentBox, button) {
     // Generate comment
     const generatedComment = await generateComment(postText, apiKey, commentTone || 'professional', userPersona || '');
 
-    console.log('🧠 LinkSage: Generated comment:', generatedComment);
+    console.log('🧠 LynkSurf: Generated comment:', generatedComment);
 
     // Insert comment into the box
     insertComment(commentBox, generatedComment);
@@ -252,11 +252,11 @@ async function handleAutoDraft(commentBox, button) {
     }, 2000);
 
   } catch (error) {
-    console.error('🧠 LinkSage Error:', error);
+    console.error('🧠 LynkSurf Error:', error);
 
     // Error feedback
     button.innerHTML = '✗ Error';
-    alert(`LinkSage Error: ${error.message}`);
+    alert(`LynkSurf Error: ${error.message}`);
 
     setTimeout(() => {
       button.innerHTML = '✨ Auto Draft';
@@ -294,7 +294,7 @@ async function handleCommentEnhancer(commentBox, button) {
     // Enhance the comment
     const enhancedComment = await enhanceCommentWithAI(existingComment, postText, GROQ_API_KEY, commentTone || 'professional', userPersona || '');
 
-    console.log('🧠 LinkSage: Enhanced comment:', enhancedComment);
+    console.log('🧠 LynkSurf: Enhanced comment:', enhancedComment);
 
     // Insert enhanced comment into the box
     insertComment(commentBox, enhancedComment);
@@ -307,7 +307,7 @@ async function handleCommentEnhancer(commentBox, button) {
     }, 2000);
 
   } catch (error) {
-    console.error('🧠 LinkSage Error:', error);
+    console.error('🧠 LynkSurf Error:', error);
 
     // Error feedback
     button.innerHTML = '✗ Error';
@@ -410,7 +410,7 @@ function extractPostText(commentBox) {
     commentBox.closest('[class*="update"]');
 
   if (!postContainer) {
-    console.warn('🧠 LinkSage: Could not find post container, trying parent traversal');
+    console.warn('🧠 LynkSurf: Could not find post container, trying parent traversal');
     // Try going up the DOM tree to find any parent that might contain post text
     let parent = commentBox.parentElement;
     let depth = 0;
@@ -426,7 +426,7 @@ function extractPostText(commentBox) {
   }
 
   if (!postContainer) {
-    console.warn('🧠 LinkSage: Could not find post container after traversal');
+    console.warn('🧠 LynkSurf: Could not find post container after traversal');
     return null;
   }
 
@@ -447,7 +447,7 @@ function extractPostText(commentBox) {
       // Get text content, removing extra whitespace
       const text = element.innerText.trim();
       if (text.length > 10) {
-        console.log('🧠 LinkSage: Found post text with selector:', selector);
+        console.log('🧠 LynkSurf: Found post text with selector:', selector);
         return text;
       }
     }
@@ -456,11 +456,11 @@ function extractPostText(commentBox) {
   // Fallback: try to get any text from the post, excluding the comment box itself
   const allText = postContainer.innerText.trim();
   if (allText.length > 50) {
-    console.log('🧠 LinkSage: Using fallback post text extraction');
+    console.log('🧠 LynkSurf: Using fallback post text extraction');
     return allText.substring(0, 500); // Limit to 500 chars
   }
 
-  console.warn('🧠 LinkSage: Could not extract any meaningful post text');
+  console.warn('🧠 LynkSurf: Could not extract any meaningful post text');
   return null;
 }
 
@@ -584,7 +584,7 @@ function insertComment(commentBox, comment) {
   const keyupEvent = new KeyboardEvent('keyup', { bubbles: true });
   commentBox.dispatchEvent(keyupEvent);
 
-  console.log('🧠 LinkSage: Comment inserted successfully');
+  console.log('🧠 LynkSurf: Comment inserted successfully');
 }
 
 /**
@@ -700,7 +700,7 @@ function injectPostEnhancerButton(actionsContainer, shareBox) {
     return;
   }
 
-  console.log('🧠 LinkSage: Injecting Post Enhancer button');
+  console.log('🧠 LynkSurf: Injecting Post Enhancer button');
 
   // Create button with just icon (magic wand)
   const buttonWrapper = document.createElement('button');
@@ -736,7 +736,7 @@ function injectPostEnhancerButton(actionsContainer, shareBox) {
   // Insert button into the actions container (at the end of flex elements)
   actionsContainer.appendChild(buttonWrapper);
 
-  console.log('🧠 LinkSage: Post Enhancer button injected successfully ✓');
+  console.log('🧠 LynkSurf: Post Enhancer button injected successfully ✓');
 }
 
 /**
@@ -746,7 +746,7 @@ function injectPostEnhancerButton(actionsContainer, shareBox) {
  */
 async function handlePostEnhancer(shareBox, button) {
   try {
-    console.log('🧠 LinkSage: Post Enhancer clicked');
+    console.log('🧠 LynkSurf: Post Enhancer clicked');
 
     // Find the post text editor
     const textEditor = shareBox.querySelector('.ql-editor, [role="textbox"][contenteditable="true"]') ||
@@ -833,7 +833,7 @@ async function handlePostEnhancer(shareBox, button) {
     }, 2000);
 
   } catch (error) {
-    console.error('🧠 LinkSage Error:', error);
+    console.error('🧠 LynkSurf Error:', error);
     alert(`Post Enhancer Error: ${error.message}`);
 
     // Reset button - show X mark
@@ -945,7 +945,7 @@ function isProfilePage() {
     !path.includes('/overlay/');
   
   if (isProfile) {
-    console.log('🧠 LinkSage: Detected profile page:', window.location.href);
+    console.log('🧠 LynkSurf: Detected profile page:', window.location.href);
   }
   return isProfile;
 }
@@ -972,7 +972,7 @@ function injectProfileAnalyzerButton() {
 
   // Only log once per page
   if (!profileButtonInjected) {
-    console.log('🧠 LinkSage: Attempting to inject Profile Analyzer button');
+    console.log('🧠 LynkSurf: Attempting to inject Profile Analyzer button');
   }
 
   // Try multiple selectors for the profile actions section
@@ -992,7 +992,7 @@ function injectProfileAnalyzerButton() {
   for (const selector of selectors) {
     actionsSection = document.querySelector(selector);
     if (actionsSection) {
-      console.log(`🧠 LinkSage: Found actions section with selector: ${selector}`);
+      console.log(`🧠 LynkSurf: Found actions section with selector: ${selector}`);
       break;
     }
   }
@@ -1020,7 +1020,7 @@ function injectProfileAnalyzerButton() {
       const profileData = await extractProfileData();
       displayProfileOverlay(profileData);
     } catch (error) {
-      console.error('🧠 LinkSage: Profile analysis error:', error);
+      console.error('🧠 LynkSurf: Profile analysis error:', error);
       alert('Failed to analyze profile. Please try again.');
     }
 
@@ -1031,7 +1031,7 @@ function injectProfileAnalyzerButton() {
   if (!actionsSection) {
     // Fallback: Create floating button if standard location not found
     if (!profileButtonInjected) {
-      console.warn('🧠 LinkSage: Could not find profile actions section, using floating button');
+      console.warn('🧠 LynkSurf: Could not find profile actions section, using floating button');
     }
     button.classList.add('linksage-profile-analyzer-floating');
     // Remove inline styles that might conflict with floating class
@@ -1041,7 +1041,7 @@ function injectProfileAnalyzerButton() {
 
     document.body.appendChild(button);
     if (!profileButtonInjected) {
-      console.log('🧠 LinkSage: Profile Analyzer floating button injected ✓');
+      console.log('🧠 LynkSurf: Profile Analyzer floating button injected ✓');
     }
   } else {
     // Standard injection into profile actions
@@ -1053,7 +1053,7 @@ function injectProfileAnalyzerButton() {
     actionsSection.appendChild(buttonContainer);
 
     if (!profileButtonInjected) {
-      console.log('🧠 LinkSage: Profile Analyzer button injected successfully ✓');
+      console.log('🧠 LynkSurf: Profile Analyzer button injected successfully ✓');
     }
   }
 
@@ -1259,7 +1259,7 @@ async function extractProfileData() {
     }
 
   } catch (error) {
-    console.error('🧠 LinkSage Profile Analyzer Error:', error);
+    console.error('🧠 LynkSurf Profile Analyzer Error:', error);
   }
 
   return profileData;
@@ -1340,7 +1340,7 @@ Write a professional summary highlighting their expertise, background, and key s
     const data = await response.json();
     return data.choices[0]?.message?.content?.trim() || '';
   } catch (error) {
-    console.error('🧠 LinkSage: AI summary error:', error);
+    console.error('🧠 LynkSurf: AI summary error:', error);
     return '';
   }
 }
@@ -1361,7 +1361,7 @@ function inferEmailAddresses(profileData) {
   const nameParts = cleanName.split(' ').filter(part => part.length > 0);
 
   if (nameParts.length < 2) {
-    console.log('🧠 LinkSage: Cannot infer email - insufficient name parts');
+    console.log('🧠 LynkSurf: Cannot infer email - insufficient name parts');
     return emails;
   }
 
@@ -1371,7 +1371,7 @@ function inferEmailAddresses(profileData) {
 
   // Validate name parts (must be alphabetic)
   if (!/^[a-z]+$/.test(firstName) || !/^[a-z]+$/.test(lastName)) {
-    console.log('🧠 LinkSage: Cannot infer email - invalid name format');
+    console.log('🧠 LynkSurf: Cannot infer email - invalid name format');
     return emails;
   }
 
@@ -1406,7 +1406,7 @@ function inferEmailAddresses(profileData) {
       confidence: "Low"
     });
   } else {
-    console.log('🧠 LinkSage: Cannot infer email - no valid domain found');
+    console.log('🧠 LynkSurf: Cannot infer email - no valid domain found');
   }
 
   return emails;
@@ -1451,7 +1451,7 @@ function displayProfileOverlay(profileData) {
   overlay.className = 'linksage-profile-overlay';
   overlay.innerHTML = `
     <div class="linksage-overlay-header">
-      <h3>✨ LinkSage Profile Analysis</h3>
+      <h3>✨ LynkSurf Profile Analysis</h3>
       <button class="linksage-overlay-close" title="Close">×</button>
     </div>
     <div class="linksage-overlay-content">
@@ -1513,7 +1513,12 @@ function displayProfileOverlay(profileData) {
       // Save to storage
       await chrome.storage.local.set({ savedProfiles });
 
-      console.log('🧠 LinkSage: Profile saved successfully:', newProfile);
+      console.log('🧠 LynkSurf: Profile saved successfully:', newProfile);
+      
+      // Notify popup if it's open
+      chrome.runtime.sendMessage({ action: 'profileSaved' }).catch(() => {
+        // Popup might not be open, that's okay
+      });
 
       button.innerHTML = '<span class="btn-icon">✓</span><span>Profile Saved!</span>';
       setTimeout(() => {
@@ -1521,7 +1526,7 @@ function displayProfileOverlay(profileData) {
         button.disabled = false;
       }, 2000);
     } catch (error) {
-      console.error('🧠 LinkSage: Save profile error:', error);
+      console.error('🧠 LynkSurf: Save profile error:', error);
       button.innerHTML = '<span class="btn-icon">✗</span><span>Save Failed</span>';
       setTimeout(() => {
         button.innerHTML = originalText;
@@ -1659,7 +1664,7 @@ Return ONLY valid JSON, no other text.`;
     contentDiv.innerHTML = html;
 
   } catch (error) {
-    console.error('🧠 LinkSage: Profile analysis error:', error);
+    console.error('🧠 LynkSurf: Profile analysis error:', error);
     contentDiv.innerHTML = `
       <div class="error-message">
         <p>⚠️ Failed to generate AI analysis</p>
@@ -1865,7 +1870,7 @@ function observeProfilePages() {
       try {
         injectProfileAnalyzerButton();
       } catch (error) {
-        console.error('🧠 LinkSage: Error in profile observer:', error);
+        console.error('🧠 LynkSurf: Error in profile observer:', error);
       }
     }, 500);
   });
@@ -1880,7 +1885,7 @@ function observeProfilePages() {
     try {
       injectProfileAnalyzerButton();
     } catch (error) {
-      console.error('🧠 LinkSage: Error in profile interval:', error);
+      console.error('🧠 LynkSurf: Error in profile interval:', error);
     }
   }, 5000);
 }

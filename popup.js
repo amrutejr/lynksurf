@@ -13,6 +13,18 @@ document.addEventListener('DOMContentLoaded', () => {
   loadSettings();
   loadProfiles();
   initializeCustomMessage();
+  initializeExport();
+  
+  // Refresh profiles when popup gains focus
+  window.addEventListener('focus', loadProfiles);
+  
+  // Listen for profile updates from content script
+  chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (request.action === 'profileSaved') {
+      console.log('🧠 LynkSurf: Profile saved notification received, refreshing table');
+      loadProfiles();
+    }
+  });
 });
 
 /**
@@ -121,6 +133,7 @@ function saveChanges() {
 function loadProfiles() {
   chrome.storage.local.get(['savedProfiles'], (result) => {
     const profiles = result.savedProfiles || [];
+    console.log('🧠 LynkSurf: Loaded profiles from storage:', profiles);
     displayProfiles(profiles);
   });
 }
@@ -569,10 +582,4 @@ function escapeCsvField(field) {
   }
   return stringField;
 }
-
-// Add initialization to DOMContentLoaded
-document.addEventListener('DOMContentLoaded', () => {
-  // ... existing init calls ...
-  initializeExport();
-});
 

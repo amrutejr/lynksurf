@@ -1,6 +1,6 @@
-# 🧠 LinkSage - AI-Powered LinkedIn Comment Assistant
+# 🧠 LynkSurf - AI-Powered LinkedIn Comment Assistant
 
-LinkSage is a Chrome Extension that helps you draft AI-generated comments directly inside the LinkedIn UI using Groq's ultra-fast AI API.
+LynkSurf is a Chrome Extension that helps you draft AI-generated comments directly inside the LinkedIn UI using Groq's ultra-fast AI API.
 
 ## ✨ Features
 
@@ -20,7 +20,7 @@ LinkSage is a Chrome Extension that helps you draft AI-generated comments direct
 3. Enable "Developer mode" (toggle in top-right corner)
 4. Click "Load unpacked"
 5. Select the `linksage` folder
-6. The LinkSage icon should appear in your Chrome toolbar
+6. The LynkSurf icon should appear in your Chrome toolbar
 
 ### Step 2: Start Using It!
 
@@ -31,7 +31,7 @@ LinkSage is a Chrome Extension that helps you draft AI-generated comments direct
 
 ### Step 3: Customize Tone (Optional)
 
-1. Click the LinkSage icon in your Chrome toolbar
+1. Click the LynkSurf icon in your Chrome toolbar
 2. Select your preferred comment tone (Professional, Friendly, or Thoughtful)
 3. Click "Save Settings"
 
@@ -122,10 +122,10 @@ The extension logs helpful information to the browser console:
 
 ```javascript
 // Open DevTools (F12) and look for messages like:
-🧠 LinkSage: Initialized on LinkedIn
-🧠 LinkSage: Button injected
-🧠 LinkSage: Extracted post text: ...
-🧠 LinkSage: Generated comment: ...
+🧠 LynkSurf: Initialized on LinkedIn
+🧠 LynkSurf: Button injected
+🧠 LynkSurf: Extracted post text: ...
+🧠 LynkSurf: Generated comment: ...
 ```
 
 ### Modifying the AI Prompt
@@ -175,4 +175,4 @@ If you encounter issues:
 
 ---
 
-**Made with 🧠 for better LinkedIn engagement**
+**Made with 🧠 LynkSurf for better LinkedIn engagement**

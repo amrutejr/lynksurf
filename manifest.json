@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "LinkSage",
+  "name": "LynkSurf",
   "version": "1.0.0",
   "description": "AI-powered LinkedIn comment drafter using Groq API",
   "permissions": [
