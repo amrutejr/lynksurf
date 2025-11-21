@@ -20,22 +20,22 @@ const processedContainers = new WeakSet();
  */
 function init() {
   console.log('🧠 LinkSage: Initialized on LinkedIn');
-  
+
   // Start observing for comment boxes
   observeCommentBoxes();
-  
+
   // Initial scan for existing comment boxes
   injectButtonsToCommentBoxes();
-  
+
   // Start observing for share boxes
   observeShareBoxes();
-  
+
   // Initial scan for existing share boxes
   injectPostEnhancer();
-  
+
   // Initialize profile analyzer
   observeProfilePages();
-  
+
   // Initial scan for profile page
   injectProfileAnalyzerButton();
 }
@@ -65,38 +65,38 @@ function injectButtonsToCommentBoxes() {
   // Start with a catch-all for contenteditable divs, then filter
   const allEditableDivs = document.querySelectorAll('[contenteditable="true"]');
   const commentBoxes = [];
-  
+
   allEditableDivs.forEach(div => {
     // Skip if already processed
     if (div.classList.contains(PROCESSED_CLASS)) {
       return;
     }
-    
+
     // Check if it's clearly NOT a share box (main post creation)
-    const isShareBox = div.closest('.share-box') || 
-                       div.closest('[data-test-id*="share"]') ||
-                       div.closest('[class*="share-creation"]') ||
-                       div.closest('.share-box-feed-entry') ||
-                       div.getAttribute('data-test-id')?.includes('share');
-    
+    const isShareBox = div.closest('.share-box') ||
+      div.closest('[data-test-id*="share"]') ||
+      div.closest('[class*="share-creation"]') ||
+      div.closest('.share-box-feed-entry') ||
+      div.getAttribute('data-test-id')?.includes('share');
+
     // Skip share boxes
     if (isShareBox) {
       return;
     }
-    
+
     // Skip if this div is nested inside another contenteditable div
     const parentEditableDiv = div.parentElement?.closest('[contenteditable="true"]');
     if (parentEditableDiv && !parentEditableDiv.classList.contains(PROCESSED_CLASS)) {
       console.log(`🧠 LinkSage: Skipping nested contenteditable div`);
       return;
     }
-    
+
     commentBoxes.push(div);
     console.log(`🧠 LinkSage: Found potential comment box`, div);
   });
-  
+
   console.log(`🧠 LinkSage: Found ${commentBoxes.length} textbox(es)`);
-  
+
   commentBoxes.forEach((box, index) => {
     // Skip if already processed
     if (processedBoxes.has(box) || box.classList.contains(PROCESSED_CLASS)) {
@@ -117,15 +117,15 @@ function injectButtonsToCommentBoxes() {
 function injectAutoDraftButton(commentBox) {
   try {
     // Find the parent container - try multiple strategies
-    let container = commentBox.closest('.comments-comment-box') || 
-                    commentBox.closest('.comments-comment-texteditor') ||
-                    commentBox.closest('.comments-comment-box-container') ||
-                    commentBox.closest('.comments-reply-box') ||
-                    commentBox.closest('[class*="comment"]') ||
-                    commentBox.closest('[class*="reply"]') ||
-                    commentBox.closest('article') ||
-                    commentBox.parentElement?.parentElement ||
-                    commentBox.parentElement;
+    let container = commentBox.closest('.comments-comment-box') ||
+      commentBox.closest('.comments-comment-texteditor') ||
+      commentBox.closest('.comments-comment-box-container') ||
+      commentBox.closest('.comments-reply-box') ||
+      commentBox.closest('[class*="comment"]') ||
+      commentBox.closest('[class*="reply"]') ||
+      commentBox.closest('article') ||
+      commentBox.parentElement?.parentElement ||
+      commentBox.parentElement;
 
     if (!container) {
       console.warn('🧠 LinkSage: Could not find container for button');
@@ -186,9 +186,9 @@ function injectAutoDraftButton(commentBox) {
     // Try multiple insertion strategies
     const buttonGroup = container.querySelector('.comments-comment-box__button-group');
     const toolbar = container.querySelector('.ql-toolbar');
-    const actionButtons = container.querySelector('[class*="action"]') || 
-                          container.querySelector('[class*="button"]');
-    
+    const actionButtons = container.querySelector('[class*="action"]') ||
+      container.querySelector('[class*="button"]');
+
     if (buttonGroup) {
       console.log('🧠 LinkSage: Inserting into button group');
       buttonGroup.prepend(buttonContainer);
@@ -223,7 +223,7 @@ async function handleAutoDraft(commentBox, button) {
 
     // Extract post text
     const postText = extractPostText(commentBox);
-    
+
     if (!postText) {
       throw new Error('Could not find post text. Please try again.');
     }
@@ -253,11 +253,11 @@ async function handleAutoDraft(commentBox, button) {
 
   } catch (error) {
     console.error('🧠 LinkSage Error:', error);
-    
+
     // Error feedback
     button.innerHTML = '✗ Error';
     alert(`LinkSage Error: ${error.message}`);
-    
+
     setTimeout(() => {
       button.innerHTML = '✨ Auto Draft';
       button.disabled = false;
@@ -274,7 +274,7 @@ async function handleCommentEnhancer(commentBox, button) {
   try {
     // Get existing comment text
     const existingComment = commentBox.textContent.trim();
-    
+
     if (!existingComment) {
       alert('Please write a comment first before enhancing it!');
       return;
@@ -287,7 +287,7 @@ async function handleCommentEnhancer(commentBox, button) {
 
     // Extract post text for context
     const postText = extractPostText(commentBox);
-    
+
     // Get settings
     const { commentTone, userPersona } = await chrome.storage.local.get(['commentTone', 'userPersona']);
 
@@ -308,11 +308,11 @@ async function handleCommentEnhancer(commentBox, button) {
 
   } catch (error) {
     console.error('🧠 LinkSage Error:', error);
-    
+
     // Error feedback
     button.innerHTML = '✗ Error';
     alert(`Comment Enhancer Error: ${error.message}`);
-    
+
     setTimeout(() => {
       button.innerHTML = '🚀 Enhance';
       button.disabled = false;
@@ -371,7 +371,7 @@ Guidelines:
     top_p: 0.9,
     stream: false
   };
-  
+
   const response = await fetch(GROQ_API_ENDPOINT, {
     method: 'POST',
     headers: {
@@ -388,7 +388,7 @@ Guidelines:
 
   const data = await response.json();
   const enhancedText = data.choices?.[0]?.message?.content;
-  
+
   if (!enhancedText) {
     throw new Error('No enhanced comment generated from API');
   }
@@ -403,11 +403,11 @@ Guidelines:
  */
 function extractPostText(commentBox) {
   // Find the post container - try multiple strategies
-  let postContainer = commentBox.closest('.feed-shared-update-v2') || 
-                      commentBox.closest('[data-urn]') ||
-                      commentBox.closest('article') ||
-                      commentBox.closest('[class*="feed"]') ||
-                      commentBox.closest('[class*="update"]');
+  let postContainer = commentBox.closest('.feed-shared-update-v2') ||
+    commentBox.closest('[data-urn]') ||
+    commentBox.closest('article') ||
+    commentBox.closest('[class*="feed"]') ||
+    commentBox.closest('[class*="update"]');
 
   if (!postContainer) {
     console.warn('🧠 LinkSage: Could not find post container, trying parent traversal');
@@ -474,20 +474,20 @@ function extractPostText(commentBox) {
  */
 async function generateComment(postText, apiKey, tone, userPersona) {
   // Build prompt based on tone
-const toneInstructions = {
-  professional: 'Respond with a concise, respectful, and insightful tone that fits a corporate or industry discussion.',
-  friendly: 'Respond in a warm, conversational, and supportive manner that feels genuine and approachable.',
-  thoughtful: 'Respond in a reflective, insightful way that adds value or gently invites further discussion.'
-};
+  const toneInstructions = {
+    professional: 'Respond with a concise, respectful, and insightful tone that fits a corporate or industry discussion.',
+    friendly: 'Respond in a warm, conversational, and supportive manner that feels genuine and approachable.',
+    thoughtful: 'Respond in a reflective, insightful way that adds value or gently invites further discussion.'
+  };
 
-// Build persona context
-const personaContext = userPersona ? `
+  // Build persona context
+  const personaContext = userPersona ? `
 User Persona Context: ${userPersona}
 
 Consider this persona when crafting the comment to make it more personalized and authentic to their background and experience.
 ` : '';
 
-const systemPrompt = `
+  const systemPrompt = `
 You are an intelligent LinkedIn engagement assistant.
 
 Your task is to craft a short, authentic, and context-aware LinkedIn comment (under 40 words) for the post caption provided by the user.
@@ -523,7 +523,7 @@ Your goal: Write a concise, human-like comment that would fit naturally on Linke
     top_p: 0.9,
     stream: false
   };
-  
+
   const response = await fetch(GROQ_API_ENDPOINT, {
     method: 'POST',
     headers: {
@@ -539,10 +539,10 @@ Your goal: Write a concise, human-like comment that would fit naturally on Linke
   }
 
   const data = await response.json();
-  
+
   // Extract generated text from Groq response
   const generatedText = data.choices?.[0]?.message?.content;
-  
+
   if (!generatedText) {
     throw new Error('No response generated from API');
   }
@@ -616,7 +616,7 @@ function injectPostEnhancer() {
     '[role="dialog"][class*="share-box"], ' +
     '.artdeco-modal[class*="share-box"]'
   );
-  
+
   shareBoxes.forEach((shareBox) => {
     // Skip if already processed
     if (processedShareBoxes.has(shareBox)) {
@@ -631,7 +631,7 @@ function injectPostEnhancer() {
       '.share-creation-state__footer-actions, ' +
       '[class*="footer"]'
     );
-    
+
     if (!actionsContainer) {
       // Try to find it in the modal
       const modal = document.querySelector('[data-test-modal-id="share-box-modal"], [role="dialog"][class*="share-box"]');
@@ -675,11 +675,11 @@ function injectPostEnhancer() {
   const carouselContents = document.querySelectorAll('.artdeco-carousel__content');
   carouselContents.forEach((carousel) => {
     if (!processedShareBoxes.has(carousel)) {
-      const shareBoxParent = carousel.closest('[data-test-modal-id="share-box-modal"]') || 
-                             carousel.closest('[role="dialog"][class*="share-box"]') ||
-                             carousel.closest('.artdeco-modal[class*="share-box"]') ||
-                             carousel.closest('.share-creation-state') ||
-                             carousel.closest('.share-box');
+      const shareBoxParent = carousel.closest('[data-test-modal-id="share-box-modal"]') ||
+        carousel.closest('[role="dialog"][class*="share-box"]') ||
+        carousel.closest('.artdeco-modal[class*="share-box"]') ||
+        carousel.closest('.share-creation-state') ||
+        carousel.closest('.share-box');
       if (shareBoxParent) {
         injectPostEnhancerButton(carousel, shareBoxParent);
         processedShareBoxes.add(carousel);
@@ -749,8 +749,8 @@ async function handlePostEnhancer(shareBox, button) {
     console.log('🧠 LinkSage: Post Enhancer clicked');
 
     // Find the post text editor
-    const textEditor = shareBox.querySelector('.ql-editor, [role="textbox"][contenteditable="true"]') || 
-                       document.querySelector('[data-test-modal-id="share-box-modal"] .ql-editor, [data-test-modal-id="share-box-modal"] [role="textbox"][contenteditable="true"]');
+    const textEditor = shareBox.querySelector('.ql-editor, [role="textbox"][contenteditable="true"]') ||
+      document.querySelector('[data-test-modal-id="share-box-modal"] .ql-editor, [data-test-modal-id="share-box-modal"] [role="textbox"][contenteditable="true"]');
 
     if (!textEditor) {
       alert('Could not find the post editor!');
@@ -794,11 +794,11 @@ async function handlePostEnhancer(shareBox, button) {
     // Insert generated post
     textEditor.focus();
     textEditor.innerHTML = '';
-    
+
     // Create a text node to insert the post
     const textNode = document.createTextNode(generatedPost);
     textEditor.appendChild(textNode);
-    
+
     // Set the text content as well for compatibility
     textEditor.textContent = generatedPost;
 
@@ -835,7 +835,7 @@ async function handlePostEnhancer(shareBox, button) {
   } catch (error) {
     console.error('🧠 LinkSage Error:', error);
     alert(`Post Enhancer Error: ${error.message}`);
-    
+
     // Reset button - show X mark
     button.innerHTML = `
       <span class="artdeco-button__text">
@@ -920,7 +920,7 @@ Write the complete post now:`;
 
   // Remove surrounding quotes if present
   if ((generatedPost.startsWith('"') && generatedPost.endsWith('"')) ||
-      (generatedPost.startsWith("'") && generatedPost.endsWith("'"))) {
+    (generatedPost.startsWith("'") && generatedPost.endsWith("'"))) {
     generatedPost = generatedPost.slice(1, -1);
   }
 
@@ -937,9 +937,127 @@ Write the complete post now:`;
  * Check if current page is a LinkedIn profile page
  */
 function isProfilePage() {
-  return window.location.pathname.includes('/in/') && 
-         !window.location.pathname.includes('/feed') &&
-         !window.location.pathname.includes('/messaging');
+  const path = window.location.pathname;
+  const isProfile = (path.includes('/in/') || path.includes('/profile/')) &&
+    !path.includes('/feed') &&
+    !path.includes('/messaging') &&
+    !path.includes('/jobs/') &&
+    !path.includes('/overlay/');
+  
+  if (isProfile) {
+    console.log('🧠 LinkSage: Detected profile page:', window.location.href);
+  }
+  return isProfile;
+}
+
+// ... (keep extractProfileData and other functions as is) ...
+
+// Track if button injection has been attempted
+let profileButtonInjected = false;
+
+/**
+ * Add profile analyzer button to LinkedIn profile page
+ */
+function injectProfileAnalyzerButton() {
+  if (!isProfilePage()) {
+    profileButtonInjected = false;
+    return;
+  }
+
+  // Check if button already exists (either inline or floating)
+  if (document.querySelector('.linksage-profile-analyzer-btn') ||
+    document.querySelector('.linksage-profile-analyzer-floating')) {
+    return;
+  }
+
+  // Only log once per page
+  if (!profileButtonInjected) {
+    console.log('🧠 LinkSage: Attempting to inject Profile Analyzer button');
+  }
+
+  // Try multiple selectors for the profile actions section
+  // Updated with more recent LinkedIn DOM structures
+  const selectors = [
+    '.pv-top-card-v2-ctas',
+    '.pvs-profile-actions',
+    '.pv-top-card--list',
+    '.artdeco-card .pv-top-card__cta-container',
+    'section.artdeco-card .ph5 .pv-top-card-v2-ctas',
+    '.scaffold-layout__main section:first-child .pv-top-card-v2-ctas',
+    '.ph5 .display-flex.mt2', // Generic container often used for actions
+    '.pv-top-card__actions'
+  ];
+
+  let actionsSection = null;
+  for (const selector of selectors) {
+    actionsSection = document.querySelector(selector);
+    if (actionsSection) {
+      console.log(`🧠 LinkSage: Found actions section with selector: ${selector}`);
+      break;
+    }
+  }
+
+  // Create button
+  const button = document.createElement('button');
+  button.className = 'linksage-profile-analyzer-btn';
+  button.innerHTML = '🧠 Analyze Profile';
+  button.title = 'Extract and analyze profile data';
+  button.type = 'button';
+
+  // Add specific styles to ensure visibility
+  button.style.zIndex = '99';
+  button.style.position = 'relative';
+
+  button.addEventListener('click', async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const originalText = button.innerHTML;
+    button.innerHTML = '⏳ Analyzing...';
+    button.disabled = true;
+
+    try {
+      const profileData = await extractProfileData();
+      displayProfileOverlay(profileData);
+    } catch (error) {
+      console.error('🧠 LinkSage: Profile analysis error:', error);
+      alert('Failed to analyze profile. Please try again.');
+    }
+
+    button.innerHTML = originalText;
+    button.disabled = false;
+  });
+
+  if (!actionsSection) {
+    // Fallback: Create floating button if standard location not found
+    if (!profileButtonInjected) {
+      console.warn('🧠 LinkSage: Could not find profile actions section, using floating button');
+    }
+    button.classList.add('linksage-profile-analyzer-floating');
+    // Remove inline styles that might conflict with floating class
+    button.style.position = '';
+    button.style.zIndex = '';
+    button.style.margin = '';
+
+    document.body.appendChild(button);
+    if (!profileButtonInjected) {
+      console.log('🧠 LinkSage: Profile Analyzer floating button injected ✓');
+    }
+  } else {
+    // Standard injection into profile actions
+    const buttonContainer = document.createElement('div');
+    buttonContainer.className = 'linksage-profile-btn-container'; // Add class for potential styling
+    buttonContainer.appendChild(button);
+
+    // Try to append at the end of the actions list
+    actionsSection.appendChild(buttonContainer);
+
+    if (!profileButtonInjected) {
+      console.log('🧠 LinkSage: Profile Analyzer button injected successfully ✓');
+    }
+  }
+
+  profileButtonInjected = true;
 }
 
 /**
@@ -1000,7 +1118,7 @@ async function extractProfileData() {
         const roleElement = item.querySelector('.mr1.t-bold span[aria-hidden="true"]');
         const companyElement = item.querySelector('.t-14.t-normal span[aria-hidden="true"]');
         const durationElement = item.querySelector('.t-14.t-normal.t-black--light span[aria-hidden="true"]');
-        
+
         if (roleElement) {
           const exp = {
             role: roleElement.textContent.trim(),
@@ -1008,7 +1126,7 @@ async function extractProfileData() {
             duration: durationElement ? durationElement.textContent.trim() : ''
           };
           profileData.Experience.push(exp);
-          
+
           // Extract current role
           if (profileData.Experience.length === 1) {
             profileData["Current Role"] = `${exp.role} at ${exp.company}`;
@@ -1024,7 +1142,7 @@ async function extractProfileData() {
       educationItems.forEach(item => {
         const schoolElement = item.querySelector('.mr1.hoverable-link-text.t-bold span[aria-hidden="true"]');
         const degreeElement = item.querySelector('.t-14.t-normal span[aria-hidden="true"]');
-        
+
         if (schoolElement) {
           profileData.Education.push({
             school: schoolElement.textContent.trim(),
@@ -1082,7 +1200,7 @@ async function extractProfileData() {
       // Try to click and extract from modal
       contactSection.click();
       await new Promise(resolve => setTimeout(resolve, 500));
-      
+
       const contactModal = document.querySelector('[role="dialog"]');
       if (contactModal) {
         // Extract email
@@ -1153,7 +1271,7 @@ async function extractProfileData() {
 function inferInterestsFromProfile(profileData) {
   const interests = [];
   const text = `${profileData.Headline} ${profileData.Summary}`.toLowerCase();
-  
+
   // Common interest keywords
   const interestKeywords = {
     'AI': ['ai', 'artificial intelligence', 'machine learning', 'deep learning'],
@@ -1167,13 +1285,13 @@ function inferInterestsFromProfile(profileData) {
     'SaaS': ['saas', 'cloud', 'software as a service'],
     'Finance': ['finance', 'investment', 'fintech', 'banking']
   };
-  
+
   for (const [interest, keywords] of Object.entries(interestKeywords)) {
     if (keywords.some(keyword => text.includes(keyword))) {
       interests.push(interest);
     }
   }
-  
+
   return interests.slice(0, 5); // Limit to 5 interests
 }
 
@@ -1232,31 +1350,31 @@ Write a professional summary highlighting their expertise, background, and key s
  */
 function inferEmailAddresses(profileData) {
   const emails = [];
-  
+
   // Clean name - remove emojis and special characters
   const cleanName = profileData.Name
     .replace(/[^\w\s\-]/g, '') // Remove emojis and special chars
     .replace(/\s+/g, ' ')       // Normalize spaces
     .trim()
     .toLowerCase();
-  
+
   const nameParts = cleanName.split(' ').filter(part => part.length > 0);
-  
+
   if (nameParts.length < 2) {
     console.log('🧠 LinkSage: Cannot infer email - insufficient name parts');
     return emails;
   }
-  
+
   const firstName = nameParts[0];
   const lastName = nameParts[nameParts.length - 1];
   const firstInitial = firstName.charAt(0);
-  
+
   // Validate name parts (must be alphabetic)
   if (!/^[a-z]+$/.test(firstName) || !/^[a-z]+$/.test(lastName)) {
     console.log('🧠 LinkSage: Cannot infer email - invalid name format');
     return emails;
   }
-  
+
   // Extract domain from company website or infer from company name
   let domain = '';
   if (profileData["Contact Info"]["Company Website"]) {
@@ -1272,7 +1390,7 @@ function inferEmailAddresses(profileData) {
       domain = inferCompanyDomain(companyMatch[1].trim());
     }
   }
-  
+
   if (domain && domain.includes('.')) {
     // Common email patterns
     emails.push({
@@ -1290,7 +1408,7 @@ function inferEmailAddresses(profileData) {
   } else {
     console.log('🧠 LinkSage: Cannot infer email - no valid domain found');
   }
-  
+
   return emails;
 }
 
@@ -1301,7 +1419,7 @@ function inferCompanyDomain(companyName) {
   const cleanName = companyName.toLowerCase()
     .replace(/\s+/g, '')
     .replace(/[^a-z0-9]/g, '');
-  
+
   // Common company mappings
   const knownDomains = {
     'google': 'google.com',
@@ -1314,7 +1432,7 @@ function inferCompanyDomain(companyName) {
     'tesla': 'tesla.com',
     'deepmind': 'deepmind.google'
   };
-  
+
   return knownDomains[cleanName] || `${cleanName}.com`;
 }
 
@@ -1341,7 +1459,6 @@ function displayProfileOverlay(profileData) {
     </div>
     <div class="linksage-overlay-footer">
       <button class="linksage-save-profile">💾 Save Profile</button>
-      <button class="linksage-export-csv">📥 Export CSV</button>
     </div>
   `;
 
@@ -1354,84 +1471,62 @@ function displayProfileOverlay(profileData) {
 
   overlay.querySelector('.linksage-save-profile').addEventListener('click', async () => {
     const button = overlay.querySelector('.linksage-save-profile');
-    const originalText = button.textContent;
-    
-    button.textContent = '⏳ Saving...';
+    const originalText = button.innerHTML;
+
+    button.innerHTML = '<span class="btn-icon">⏳</span><span>Saving...</span>';
     button.disabled = true;
 
     try {
       // Get existing profiles from storage
       const { savedProfiles = [] } = await chrome.storage.local.get('savedProfiles');
-      
-      // Add timestamp
-      const profileWithTimestamp = {
-        ...profileData,
+
+      // Extract the best email from contact info
+      let email = '';
+      if (profileData["Contact Info"] && profileData["Contact Info"].Email && profileData["Contact Info"].Email.length > 0) {
+        email = profileData["Contact Info"].Email[0].value || '';
+      }
+
+      // Create profile object matching the structure expected by popup.js
+      const newProfile = {
+        name: profileData.Name || 'Unknown',
+        email: email,
+        headline: profileData.Headline || '',
+        location: profileData.Location || '',
+        profileUrl: window.location.href,
         savedAt: new Date().toISOString()
       };
-      
+
+      // Check for duplicates based on email (more reliable check)
+      const exists = savedProfiles.some(p => p.email === newProfile.email && p.email !== '');
+      if (exists) {
+        button.innerHTML = '<span class="btn-icon">⚠️</span><span>Already Saved</span>';
+        setTimeout(() => {
+          button.innerHTML = originalText;
+          button.disabled = false;
+        }, 2000);
+        return;
+      }
+
       // Add to saved profiles
-      savedProfiles.push(profileWithTimestamp);
-      
+      savedProfiles.push(newProfile);
+
       // Save to storage
       await chrome.storage.local.set({ savedProfiles });
-      
-      button.textContent = '✓ Profile Saved!';
+
+      console.log('🧠 LinkSage: Profile saved successfully:', newProfile);
+
+      button.innerHTML = '<span class="btn-icon">✓</span><span>Profile Saved!</span>';
       setTimeout(() => {
-        button.textContent = originalText;
+        button.innerHTML = originalText;
         button.disabled = false;
       }, 2000);
     } catch (error) {
       console.error('🧠 LinkSage: Save profile error:', error);
-      alert('Failed to save profile. Please try again.');
-      button.textContent = originalText;
-      button.disabled = false;
-    }
-  });
-
-  overlay.querySelector('.linksage-export-csv').addEventListener('click', async () => {
-    const button = overlay.querySelector('.linksage-export-csv');
-    const originalText = button.textContent;
-    
-    button.textContent = '⏳ Exporting...';
-    button.disabled = true;
-
-    try {
-      // Get all saved profiles
-      const { savedProfiles = [] } = await chrome.storage.local.get('savedProfiles');
-      
-      if (savedProfiles.length === 0) {
-        alert('No saved profiles to export!');
-        button.textContent = originalText;
-        button.disabled = false;
-        return;
-      }
-
-      // Convert to CSV
-      const csv = convertProfilesToCSV(savedProfiles);
-      
-      // Create blob and download
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const link = document.createElement('a');
-      const url = URL.createObjectURL(blob);
-      
-      link.setAttribute('href', url);
-      link.setAttribute('download', `linksage-profiles-${new Date().toISOString().split('T')[0]}.csv`);
-      link.style.visibility = 'hidden';
-      
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      
-      button.textContent = '✓ Exported!';
+      button.innerHTML = '<span class="btn-icon">✗</span><span>Save Failed</span>';
       setTimeout(() => {
-        button.textContent = originalText;
+        button.innerHTML = originalText;
         button.disabled = false;
       }, 2000);
-    } catch (error) {
-      console.error('🧠 LinkSage: Export CSV error:', error);
-      alert('Failed to export profiles. Please try again.');
-      button.textContent = originalText;
-      button.disabled = false;
     }
   });
 
@@ -1444,7 +1539,7 @@ function displayProfileOverlay(profileData) {
  */
 async function generateProfileAnalysis(profileData, overlay) {
   const contentDiv = overlay.querySelector('#profileContent');
-  
+
   try {
     // Create prompt for comprehensive analysis
     const prompt = `Analyze this LinkedIn profile and provide insights in JSON format:
@@ -1493,7 +1588,7 @@ Return ONLY valid JSON, no other text.`;
 
     const data = await response.json();
     const analysisText = data.choices[0].message.content.trim();
-    
+
     // Parse JSON response
     const analysis = JSON.parse(analysisText);
 
@@ -1594,7 +1689,7 @@ function escapeHTML(text) {
  */
 function formatProfileData(data) {
   const cleanName = data.Name.replace(/[^\w\s\-]/g, '').trim() || 'Unknown';
-  
+
   let html = `
     <div class="profile-section">
       <div class="profile-header-section">
@@ -1629,7 +1724,7 @@ function formatProfileData(data) {
   if (data["Contact Info"]) {
     const contact = data["Contact Info"];
     const hasContact = contact.Email?.length > 0 || contact.Phone?.length > 0 || contact["Company Website"];
-    
+
     if (hasContact) {
       html += `
         <div class="profile-section">
@@ -1742,10 +1837,10 @@ function formatProfileData(data) {
   }
 
   // Empty state message
-  if (!data["Current Role"] && !data.Headline && !data.Summary && 
-      (!data.Experience || data.Experience.length === 0) &&
-      (!data.Education || data.Education.length === 0) &&
-      (!data.Skills || data.Skills.length === 0)) {
+  if (!data["Current Role"] && !data.Headline && !data.Summary &&
+    (!data.Experience || data.Experience.length === 0) &&
+    (!data.Education || data.Education.length === 0) &&
+    (!data.Skills || data.Skills.length === 0)) {
     html += `
       <div class="profile-section empty-state">
         <p>⚠️ Limited profile data available. This may be due to privacy settings or the profile structure.</p>
@@ -1763,7 +1858,7 @@ function formatProfileData(data) {
 function observeProfilePages() {
   // Debounce to prevent excessive calls
   let debounceTimer;
-  
+
   const observer = new MutationObserver((mutations) => {
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
@@ -1788,99 +1883,6 @@ function observeProfilePages() {
       console.error('🧠 LinkSage: Error in profile interval:', error);
     }
   }, 5000);
-}
-
-// Track if button injection has been attempted
-let profileButtonInjected = false;
-
-/**
- * Add profile analyzer button to LinkedIn profile page
- */
-function injectProfileAnalyzerButton() {
-  if (!isProfilePage()) {
-    profileButtonInjected = false;
-    return;
-  }
-
-  // Check if button already exists (either inline or floating)
-  if (document.querySelector('.linksage-profile-analyzer-btn') || 
-      document.querySelector('.linksage-profile-analyzer-floating')) {
-    return;
-  }
-
-  // Only log once per page
-  if (!profileButtonInjected) {
-    console.log('🧠 LinkSage: Attempting to inject Profile Analyzer button');
-  }
-
-  // Try multiple selectors for the profile actions section
-  const selectors = [
-    '.pv-top-card-v2-ctas',
-    '.pvs-profile-actions',
-    '.pv-top-card--list',
-    '.artdeco-card .pv-top-card__cta-container',
-    'section.artdeco-card .ph5 .pv-top-card-v2-ctas',
-    '.scaffold-layout__main section:first-child .pv-top-card-v2-ctas'
-  ];
-
-  let actionsSection = null;
-  for (const selector of selectors) {
-    actionsSection = document.querySelector(selector);
-    if (actionsSection) {
-      console.log(`🧠 LinkSage: Found actions section with selector: ${selector}`);
-      break;
-    }
-  }
-
-  // Create button
-  const button = document.createElement('button');
-  button.className = 'linksage-profile-analyzer-btn';
-  button.innerHTML = '🧠 Analyze Profile';
-  button.title = 'Extract and analyze profile data';
-  button.type = 'button';
-
-  button.addEventListener('click', async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    button.innerHTML = '⏳ Analyzing...';
-    button.disabled = true;
-
-    try {
-      const profileData = await extractProfileData();
-      displayProfileOverlay(profileData);
-    } catch (error) {
-      console.error('🧠 LinkSage: Profile analysis error:', error);
-      alert('Failed to analyze profile. Please try again.');
-    }
-
-    button.innerHTML = '🧠 Analyze Profile';
-    button.disabled = false;
-  });
-
-  if (!actionsSection) {
-    // Fallback: Create floating button if standard location not found
-    if (!profileButtonInjected) {
-      console.warn('🧠 LinkSage: Could not find profile actions section, using floating button');
-    }
-    button.classList.add('linksage-profile-analyzer-floating');
-    document.body.appendChild(button);
-    if (!profileButtonInjected) {
-      console.log('🧠 LinkSage: Profile Analyzer floating button injected ✓');
-    }
-  } else {
-    // Standard injection into profile actions
-    const buttonContainer = document.createElement('div');
-    buttonContainer.style.display = 'inline-block';
-    buttonContainer.style.marginLeft = '8px';
-    buttonContainer.appendChild(button);
-    actionsSection.appendChild(buttonContainer);
-    if (!profileButtonInjected) {
-      console.log('🧠 LinkSage: Profile Analyzer button injected successfully ✓');
-    }
-  }
-  
-  profileButtonInjected = true;
 }
 
 /**

@@ -25,11 +25,11 @@ function initializeTabs() {
   tabBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       const tabName = btn.getAttribute('data-tab');
-      
+
       // Remove active class from all tabs and panes
       tabBtns.forEach(b => b.classList.remove('active'));
       tabPanes.forEach(p => p.classList.remove('active'));
-      
+
       // Add active class to clicked tab and corresponding pane
       btn.classList.add('active');
       document.getElementById(`${tabName}-tab`).classList.add('active');
@@ -42,16 +42,16 @@ function initializeTabs() {
  */
 function initializeToneCards() {
   const toneCards = document.querySelectorAll('.tone-card');
-  
+
   toneCards.forEach(card => {
     card.addEventListener('click', () => {
       // Remove selected class from all cards
       toneCards.forEach(c => c.classList.remove('selected'));
-      
+
       // Add selected class to clicked card
       card.classList.add('selected');
       selectedTone = card.getAttribute('data-tone');
-      
+
       // Save to storage
       chrome.storage.local.set({ selectedTone });
     });
@@ -109,7 +109,7 @@ function saveChanges() {
   chrome.storage.local.set({ selectedTone }, () => {
     saveBtn.disabled = false;
     saveBtn.innerHTML = '<span class="btn-icon">✨</span><span>Save Changes</span>';
-    
+
     // Show confirmation
     alert('Changes saved successfully!');
   });
@@ -130,7 +130,7 @@ function loadProfiles() {
  */
 function displayProfiles(profiles) {
   const tableBody = document.getElementById('profilesTableBody');
-  
+
   if (!profiles || profiles.length === 0) {
     tableBody.innerHTML = '<tr class="empty-row"><td colspan="3">No profiles saved yet</td></tr>';
     return;
@@ -146,12 +146,29 @@ function displayProfiles(profiles) {
       </td>
       <td>
         <div class="profile-actions">
-          <button class="action-btn edit-btn" onclick="editProfile(${index})">Edit</button>
-          <button class="action-btn delete-btn" onclick="deleteProfile(${index})">Delete</button>
+          <button class="action-btn view-btn" onclick="viewProfile(${index})" title="View Profile">👁️</button>
+          <button class="action-btn edit-btn" onclick="editProfile(${index})" title="Edit">✏️</button>
+          <button class="action-btn delete-btn" onclick="deleteProfile(${index})" title="Delete">🗑️</button>
         </div>
       </td>
     </tr>
   `).join('');
+}
+
+/**
+ * View a profile by opening its LinkedIn URL
+ */
+function viewProfile(index) {
+  chrome.storage.local.get(['savedProfiles'], (result) => {
+    const profiles = result.savedProfiles || [];
+    const profile = profiles[index];
+
+    if (profile && profile.profileUrl) {
+      chrome.tabs.create({ url: profile.profileUrl });
+    } else {
+      alert('Profile URL not available');
+    }
+  });
 }
 
 /**
@@ -161,7 +178,7 @@ function editProfile(index) {
   chrome.storage.local.get(['savedProfiles'], (result) => {
     const profiles = result.savedProfiles || [];
     const profile = profiles[index];
-    
+
     const row = document.querySelector(`tr[data-index="${index}"]`);
     const nameCell = row.querySelector('.profile-name-cell');
     const emailCell = row.querySelector('.profile-email-cell');
@@ -195,7 +212,7 @@ function saveProfile(index) {
   chrome.storage.local.get(['savedProfiles'], (result) => {
     const profiles = result.savedProfiles || [];
     profiles[index] = { name: newName, email: newEmail };
-    
+
     chrome.storage.local.set({ savedProfiles: profiles }, () => {
       loadProfiles();
     });
@@ -217,7 +234,7 @@ function deleteProfile(index) {
     chrome.storage.local.get(['savedProfiles'], (result) => {
       const profiles = result.savedProfiles || [];
       profiles.splice(index, 1);
-      
+
       chrome.storage.local.set({ savedProfiles: profiles }, () => {
         loadProfiles();
       });
@@ -245,7 +262,7 @@ function escapeHtml(text) {
 function addProfile(name, email) {
   chrome.storage.local.get(['savedProfiles'], (result) => {
     const profiles = result.savedProfiles || [];
-    
+
     // Check if profile already exists
     const exists = profiles.some(p => p.email === email);
     if (exists) {
@@ -290,9 +307,9 @@ function initializeCustomMessage() {
 function checkIfOnProfilePage() {
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     const currentTab = tabs[0];
-    const isProfilePage = currentTab.url.includes('/in/') && 
-                         !currentTab.url.includes('/feed') &&
-                         !currentTab.url.includes('/messaging');
+    const isProfilePage = currentTab.url.includes('/in/') &&
+      !currentTab.url.includes('/feed') &&
+      !currentTab.url.includes('/messaging');
 
     const customMessageTab = document.querySelector('[data-tab="custom-message"]');
     const customMessagePane = document.getElementById('custom-message-tab');
@@ -457,4 +474,105 @@ function copyMessageToClipboard() {
     alert('Failed to copy message');
   });
 }
+
+/**
+ * Initialize Export CSV functionality
+ */
+function initializeExport() {
+  const exportBtn = document.getElementById('exportCsvBtn');
+  if (exportBtn) {
+    exportBtn.addEventListener('click', exportProfilesToCSV);
+  }
+}
+
+/**
+ * Export saved profiles to CSV
+ */
+function exportProfilesToCSV() {
+  const exportBtn = document.getElementById('exportCsvBtn');
+  const originalText = exportBtn.innerHTML;
+
+  exportBtn.disabled = true;
+  exportBtn.innerHTML = '<span class="btn-icon">⏳</span><span>Exporting...</span>';
+
+  chrome.storage.local.get(['savedProfiles'], (result) => {
+    const profiles = result.savedProfiles || [];
+
+    if (profiles.length === 0) {
+      alert('No profiles to export!');
+      exportBtn.disabled = false;
+      exportBtn.innerHTML = originalText;
+      return;
+    }
+
+    try {
+      // Define CSV headers
+      const headers = ['Name', 'Email', 'Headline', 'Location', 'Profile URL', 'Saved At'];
+
+      // Convert profiles to CSV rows
+      const csvRows = [headers.join(',')];
+
+      profiles.forEach(profile => {
+        const row = [
+          escapeCsvField(profile.name),
+          escapeCsvField(profile.email),
+          escapeCsvField(profile.headline),
+          escapeCsvField(profile.location),
+          escapeCsvField(profile.profileUrl),
+          escapeCsvField(profile.savedAt)
+        ];
+        csvRows.push(row.join(','));
+      });
+
+      const csvContent = csvRows.join('\n');
+
+      // Create download link
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+
+      link.setAttribute('href', url);
+      link.setAttribute('download', `linksage_profiles_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.style.visibility = 'hidden';
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // Success feedback
+      exportBtn.innerHTML = '<span class="btn-icon">✓</span><span>Exported!</span>';
+      setTimeout(() => {
+        exportBtn.disabled = false;
+        exportBtn.innerHTML = originalText;
+      }, 2000);
+
+    } catch (error) {
+      console.error('Export error:', error);
+      alert('Failed to export profiles');
+      exportBtn.disabled = false;
+      exportBtn.innerHTML = originalText;
+    }
+  });
+}
+
+/**
+ * Escape fields for CSV format
+ */
+function escapeCsvField(field) {
+  if (field === null || field === undefined) {
+    return '';
+  }
+  const stringField = String(field);
+  // Escape quotes and wrap in quotes if contains comma, quote or newline
+  if (stringField.includes(',') || stringField.includes('"') || stringField.includes('\n')) {
+    return `"${stringField.replace(/"/g, '""')}"`;
+  }
+  return stringField;
+}
+
+// Add initialization to DOMContentLoaded
+document.addEventListener('DOMContentLoaded', () => {
+  // ... existing init calls ...
+  initializeExport();
+});
 
