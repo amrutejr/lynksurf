@@ -352,7 +352,9 @@ Guidelines:
 - Keep it authentic and human-like
 - Do not change the core message
 - Avoid hashtags unless already present
-- Output only the enhanced comment, no explanations`;
+- Output only the enhanced comment, no explanations
+- Do NOT include any quotation marks or quotes in your response
+- Return ONLY the enhanced comment text, nothing else`;
 
   const requestBody = {
     model: GROQ_MODEL,
@@ -387,13 +389,20 @@ Guidelines:
   }
 
   const data = await response.json();
-  const enhancedText = data.choices?.[0]?.message?.content;
+  let enhancedText = data.choices?.[0]?.message?.content;
 
   if (!enhancedText) {
     throw new Error('No enhanced comment generated from API');
   }
 
-  return enhancedText.trim();
+  // Remove surrounding quotes if present
+  enhancedText = enhancedText.trim();
+  if ((enhancedText.startsWith('"') && enhancedText.endsWith('"')) ||
+      (enhancedText.startsWith("'") && enhancedText.endsWith("'"))) {
+    enhancedText = enhancedText.slice(1, -1);
+  }
+
+  return enhancedText;
 }
 
 /**
