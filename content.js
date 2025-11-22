@@ -617,7 +617,17 @@ function observeShareBoxes() {
  * Find LinkedIn share boxes and inject Post Enhancer button
  */
 function injectPostEnhancer() {
-  // PRIORITY 1: Check for artdeco-carousel__content directly in the document
+  // PRIORITY 1: Check for share-box directly (covers all share box types)
+  const shareBoxes = document.querySelectorAll('.share-box');
+  shareBoxes.forEach((shareBox) => {
+    if (!processedShareBoxes.has(shareBox)) {
+      console.log('🧠 LinkSage: Found .share-box, attempting to inject button');
+      injectPostEnhancerButton(null, shareBox);
+      processedShareBoxes.add(shareBox);
+    }
+  });
+
+  // PRIORITY 2: Check for artdeco-carousel__content directly in the document
   const carouselContents = document.querySelectorAll('.artdeco-carousel__content');
   carouselContents.forEach((carousel) => {
     if (!processedShareBoxes.has(carousel)) {
@@ -634,68 +644,33 @@ function injectPostEnhancer() {
     }
   });
 
-  // PRIORITY 2: Look for the share box modal/container - updated selectors to catch new modal structure
-  const shareBoxes = document.querySelectorAll(
-    '.share-box-feed-entry__trigger, ' +
-    '.share-creation-state, ' +
+  // PRIORITY 3: Look for share-creation-state
+  const creationStates = document.querySelectorAll('.share-creation-state');
+  creationStates.forEach((state) => {
+    if (!processedShareBoxes.has(state)) {
+      const shareBox = state.closest('.share-box') || state.closest('[data-test-modal-id="share-box-modal"]');
+      if (shareBox && !processedShareBoxes.has(shareBox)) {
+        console.log('🧠 LinkSage: Found .share-creation-state, injecting button');
+        injectPostEnhancerButton(null, shareBox);
+        processedShareBoxes.add(shareBox);
+      }
+    }
+  });
+
+  // PRIORITY 4: Look for the share box modal/container - updated selectors to catch new modal structure
+  const modals = document.querySelectorAll(
     '[data-test-modal-id="share-box-modal"], ' +
     '[role="dialog"][class*="share-box"], ' +
     '.artdeco-modal[class*="share-box"]'
   );
 
-  shareBoxes.forEach((shareBox) => {
-    // Skip if already processed
-    if (processedShareBoxes.has(shareBox)) {
-      return;
-    }
-
-    // Find the action buttons container - specifically target artdeco-carousel__content
-    const actionsContainer = shareBox.querySelector(
-      '.artdeco-carousel__content, ' +
-      '.share-actions__primary-actions, ' +
-      '.share-box-footer__main-actions, ' +
-      '.share-creation-state__footer-actions, ' +
-      '[class*="footer"]'
-    );
-
-    if (!actionsContainer) {
-      // Try to find it in the modal
-      const modal = document.querySelector('[data-test-modal-id="share-box-modal"], [role="dialog"][class*="share-box"]');
-      if (modal) {
-        const modalActionsContainer = modal.querySelector(
-          '.artdeco-carousel__content, ' +
-          '.share-actions__primary-actions, ' +
-          '.share-box-footer__main-actions, ' +
-          '.share-creation-state__footer-actions, ' +
-          '[class*="footer"]'
-        );
-        if (modalActionsContainer) {
-          injectPostEnhancerButton(modalActionsContainer, modal);
-          processedShareBoxes.add(shareBox);
-        }
-      }
-      return;
-    }
-
-    injectPostEnhancerButton(actionsContainer, shareBox);
-    processedShareBoxes.add(shareBox);
-  });
-
-  // PRIORITY 3: Also check for the modal directly
-  const modal = document.querySelector('[data-test-modal-id="share-box-modal"], [role="dialog"][class*="share-box"], .artdeco-modal[class*="share-box"]');
-  if (modal && !processedShareBoxes.has(modal)) {
-    const actionsContainer = modal.querySelector(
-      '.artdeco-carousel__content, ' +
-      '.share-actions__primary-actions, ' +
-      '.share-box-footer__main-actions, ' +
-      '.share-creation-state__footer-actions, ' +
-      '[class*="footer"]'
-    );
-    if (actionsContainer) {
-      injectPostEnhancerButton(actionsContainer, modal);
+  modals.forEach((modal) => {
+    if (!processedShareBoxes.has(modal)) {
+      console.log('🧠 LinkSage: Found share box modal, injecting button');
+      injectPostEnhancerButton(null, modal);
       processedShareBoxes.add(modal);
     }
-  }
+  });
 }
 
 /**
@@ -707,14 +682,20 @@ function injectPostEnhancerButton(actionsContainer, shareBox) {
   // Check if button already exists
   const existingButton = shareBox.querySelector('.linksage-post-enhancer-btn');
   if (existingButton) {
+    console.log('🧠 LinkSage: Button already exists, skipping');
     return;
   }
 
-  console.log('🧠 LinkSage: Injecting Post Enhancer button');
+  console.log('🧠 LinkSage: Injecting Post Enhancer button into share box');
 
   // Find the text editor container to place button below it
   const textEditor = shareBox.querySelector('.ql-editor, [role="textbox"][contenteditable="true"]');
   
+  if (!textEditor) {
+    console.warn('🧠 LinkSage: Could not find text editor in share box');
+    return;
+  }
+
   // Try multiple selectors to find the editor container
   let editorContainer = textEditor?.closest('.editor-container') ||
     textEditor?.closest('.ql-container') ||
@@ -722,6 +703,8 @@ function injectPostEnhancerButton(actionsContainer, shareBox) {
     textEditor?.closest('[class*="text"]') ||
     textEditor?.parentElement?.parentElement ||
     textEditor?.parentElement;
+  
+  console.log('🧠 LinkSage: Found editor container:', editorContainer?.className);
 
   // Create a wrapper div for the button
   const buttonWrapper = document.createElement('div');
