@@ -7,6 +7,13 @@ let selectedTone = 'professional';
 
 // Initialize when popup opens
 document.addEventListener('DOMContentLoaded', () => {
+  console.log('🧠 LinkSage: Popup DOMContentLoaded event fired');
+  
+  // Debug: Check storage immediately
+  chrome.storage.local.get(null, (allData) => {
+    console.log('🧠 LinkSage: All storage data:', allData);
+  });
+  
   initializeTabs();
   initializeToneCards();
   initializeButtons();
@@ -21,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Listen for profile updates from content script
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.action === 'profileSaved') {
-      console.log('🧠 LynkSurf: Profile saved notification received, refreshing table');
+      console.log('🧠 LinkSage: Profile saved notification received, refreshing table');
       loadProfiles();
     }
   });
@@ -76,6 +83,7 @@ function initializeToneCards() {
 function initializeButtons() {
   const closeBtn = document.getElementById('closeBtn');
   const saveBtn = document.getElementById('enhanceBtn');
+  const testBtn = document.getElementById('testAddProfileBtn');
 
   if (closeBtn) {
     closeBtn.addEventListener('click', () => {
@@ -85,6 +93,29 @@ function initializeButtons() {
 
   if (saveBtn) {
     saveBtn.addEventListener('click', saveChanges);
+  }
+  
+  if (testBtn) {
+    testBtn.addEventListener('click', () => {
+      console.log('🧠 LinkSage: Test button clicked');
+      const testProfile = {
+        name: 'John Doe',
+        email: 'john.doe@example.com',
+        headline: 'Software Engineer',
+        location: 'San Francisco, CA',
+        profileUrl: 'https://linkedin.com/in/johndoe',
+        savedAt: new Date().toISOString()
+      };
+      
+      chrome.storage.local.get(['savedProfiles'], (result) => {
+        const profiles = result.savedProfiles || [];
+        profiles.push(testProfile);
+        chrome.storage.local.set({ savedProfiles: profiles }, () => {
+          console.log('🧠 LinkSage: Test profile added');
+          loadProfiles();
+        });
+      });
+    });
   }
 }
 
@@ -131,11 +162,17 @@ function saveChanges() {
  * Load profiles from storage and display in table
  */
 function loadProfiles() {
-  chrome.storage.local.get(['savedProfiles'], (result) => {
-    const profiles = result.savedProfiles || [];
-    console.log('🧠 LynkSurf: Loaded profiles from storage:', profiles);
-    displayProfiles(profiles);
-  });
+  console.log('🧠 LinkSage: loadProfiles called');
+  
+  // Add a small delay to ensure DOM is ready
+  setTimeout(() => {
+    chrome.storage.local.get(['savedProfiles'], (result) => {
+      const profiles = result.savedProfiles || [];
+      console.log('🧠 LinkSage: Loaded profiles from storage:', profiles);
+      console.log('🧠 LinkSage: Number of profiles:', profiles.length);
+      displayProfiles(profiles);
+    });
+  }, 100);
 }
 
 /**
@@ -143,19 +180,31 @@ function loadProfiles() {
  */
 function displayProfiles(profiles) {
   const tableBody = document.getElementById('profilesTableBody');
+  
+  if (!tableBody) {
+    console.error('🧠 LinkSage: profilesTableBody element not found!');
+    return;
+  }
+
+  console.log('🧠 LinkSage: displayProfiles called with', profiles?.length || 0, 'profiles');
 
   if (!profiles || profiles.length === 0) {
+    console.log('🧠 LinkSage: No profiles to display, showing empty message');
     tableBody.innerHTML = '<tr class="empty-row"><td colspan="3">No profiles saved yet</td></tr>';
     return;
   }
 
-  tableBody.innerHTML = profiles.map((profile, index) => `
+  console.log('🧠 LinkSage: Rendering', profiles.length, 'profiles');
+  
+  tableBody.innerHTML = profiles.map((profile, index) => {
+    console.log(`🧠 LinkSage: Rendering profile ${index}:`, profile.name, profile.email);
+    return `
     <tr data-index="${index}">
       <td class="profile-name-cell">
-        <span class="profile-name-text">${escapeHtml(profile.name)}</span>
+        <span class="profile-name-text">${escapeHtml(profile.name || 'Unknown')}</span>
       </td>
       <td class="profile-email-cell">
-        <span class="profile-email-text">${escapeHtml(profile.email)}</span>
+        <span class="profile-email-text">${escapeHtml(profile.email || 'No email')}</span>
       </td>
       <td>
         <div class="profile-actions">
@@ -165,7 +214,8 @@ function displayProfiles(profiles) {
         </div>
       </td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 }
 
 /**

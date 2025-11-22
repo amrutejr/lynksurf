@@ -617,7 +617,24 @@ function observeShareBoxes() {
  * Find LinkedIn share boxes and inject Post Enhancer button
  */
 function injectPostEnhancer() {
-  // Look for the share box modal/container - updated selectors to catch new modal structure
+  // PRIORITY 1: Check for artdeco-carousel__content directly in the document
+  const carouselContents = document.querySelectorAll('.artdeco-carousel__content');
+  carouselContents.forEach((carousel) => {
+    if (!processedShareBoxes.has(carousel)) {
+      const shareBoxParent = carousel.closest('[data-test-modal-id="share-box-modal"]') ||
+        carousel.closest('[role="dialog"][class*="share-box"]') ||
+        carousel.closest('.artdeco-modal[class*="share-box"]') ||
+        carousel.closest('.share-creation-state') ||
+        carousel.closest('.share-box');
+      if (shareBoxParent) {
+        console.log('🧠 LinkSage: Found artdeco-carousel__content, injecting button');
+        injectPostEnhancerButton(carousel, shareBoxParent);
+        processedShareBoxes.add(carousel);
+      }
+    }
+  });
+
+  // PRIORITY 2: Look for the share box modal/container - updated selectors to catch new modal structure
   const shareBoxes = document.querySelectorAll(
     '.share-box-feed-entry__trigger, ' +
     '.share-creation-state, ' +
@@ -664,7 +681,7 @@ function injectPostEnhancer() {
     processedShareBoxes.add(shareBox);
   });
 
-  // Also check for the modal directly
+  // PRIORITY 3: Also check for the modal directly
   const modal = document.querySelector('[data-test-modal-id="share-box-modal"], [role="dialog"][class*="share-box"], .artdeco-modal[class*="share-box"]');
   if (modal && !processedShareBoxes.has(modal)) {
     const actionsContainer = modal.querySelector(
@@ -679,22 +696,6 @@ function injectPostEnhancer() {
       processedShareBoxes.add(modal);
     }
   }
-
-  // Also check for artdeco-carousel__content directly in the document
-  const carouselContents = document.querySelectorAll('.artdeco-carousel__content');
-  carouselContents.forEach((carousel) => {
-    if (!processedShareBoxes.has(carousel)) {
-      const shareBoxParent = carousel.closest('[data-test-modal-id="share-box-modal"]') ||
-        carousel.closest('[role="dialog"][class*="share-box"]') ||
-        carousel.closest('.artdeco-modal[class*="share-box"]') ||
-        carousel.closest('.share-creation-state') ||
-        carousel.closest('.share-box');
-      if (shareBoxParent) {
-        injectPostEnhancerButton(carousel, shareBoxParent);
-        processedShareBoxes.add(carousel);
-      }
-    }
-  });
 }
 
 /**
@@ -704,48 +705,103 @@ function injectPostEnhancer() {
  */
 function injectPostEnhancerButton(actionsContainer, shareBox) {
   // Check if button already exists
-  const existingButton = actionsContainer.querySelector('.linksage-post-enhancer-btn');
+  const existingButton = shareBox.querySelector('.linksage-post-enhancer-btn');
   if (existingButton) {
     return;
   }
 
-  console.log('🧠 LynkSurf: Injecting Post Enhancer button');
+  console.log('🧠 LinkSage: Injecting Post Enhancer button');
 
-  // Create button with just icon (magic wand)
-  const buttonWrapper = document.createElement('button');
-  buttonWrapper.className = 'linksage-post-enhancer-btn share-box-footer-option artdeco-button artdeco-button--muted artdeco-button--4 artdeco-button--tertiary ember-view';
-  buttonWrapper.type = 'button';
-  buttonWrapper.title = 'Post Enhancer';
-  buttonWrapper.setAttribute('aria-label', 'Post Enhancer');
+  // Find the text editor container to place button above it
+  const textEditor = shareBox.querySelector('.ql-editor, [role="textbox"][contenteditable="true"]');
+  const editorContainer = textEditor?.closest('.ql-container, [class*="editor"], [class*="text"]') || textEditor?.parentElement;
 
-  // Create button content with magic wand icon only
-  buttonWrapper.innerHTML = `
-    <span class="artdeco-button__text">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="linksage-magic-wand-icon" style="width: 20px; height: 20px;">
-        <path d="M15 4V2"/>
-        <path d="M15 16v-2"/>
-        <path d="M8 9h2"/>
-        <path d="M20 9h2"/>
-        <path d="M17.8 11.8 19 13"/>
-        <path d="M15 9h0"/>
-        <path d="M17.8 6.2 19 5"/>
-        <path d="m3 21 9-9"/>
-        <path d="M12.2 6.2 11 5"/>
-      </svg>
-    </span>
+  // Create a wrapper div for the button
+  const buttonWrapper = document.createElement('div');
+  buttonWrapper.style.cssText = `
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 12px 16px;
+    background: #ffffff;
+    border-top: 1px solid #e5e5e5;
+    gap: 8px;
   `;
 
-  // Add click handler
-  buttonWrapper.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    handlePostEnhancer(shareBox, buttonWrapper);
+  // Create the button
+  const button = document.createElement('button');
+  button.className = 'linksage-post-enhancer-btn';
+  button.type = 'button';
+  button.title = 'Post Enhancer';
+  button.setAttribute('aria-label', 'Post Enhancer');
+
+  // Create button content with magic wand icon and text
+  button.innerHTML = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="linksage-magic-wand-icon" style="width: 18px; height: 18px; flex-shrink: 0;">
+      <path d="M15 4V2"/>
+      <path d="M15 16v-2"/>
+      <path d="M8 9h2"/>
+      <path d="M20 9h2"/>
+      <path d="M17.8 11.8 19 13"/>
+      <path d="M15 9h0"/>
+      <path d="M17.8 6.2 19 5"/>
+      <path d="m3 21 9-9"/>
+      <path d="M12.2 6.2 11 5"/>
+    </svg>
+    <span>Enhance</span>
+  `;
+
+  // Apply custom styles to button
+  button.style.cssText = `
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 8px rgba(139, 92, 246, 0.3);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    letter-spacing: 0.3px;
+  `;
+
+  // Add hover effect
+  button.addEventListener('mouseenter', () => {
+    button.style.background = 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)';
+    button.style.boxShadow = '0 4px 10px rgba(139, 92, 246, 0.35)';
+    button.style.transform = 'translateY(-1px)';
   });
 
-  // Insert button into the actions container (at the end of flex elements)
-  actionsContainer.appendChild(buttonWrapper);
+  button.addEventListener('mouseleave', () => {
+    button.style.background = 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)';
+    button.style.boxShadow = '0 2px 6px rgba(139, 92, 246, 0.25)';
+    button.style.transform = 'translateY(0)';
+  });
 
-  console.log('🧠 LynkSurf: Post Enhancer button injected successfully ✓');
+  // Add click handler
+  button.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    handlePostEnhancer(shareBox, button);
+  });
+
+  // Append button to wrapper
+  buttonWrapper.appendChild(button);
+
+  // Insert the wrapper below the text editor if found, otherwise append to actions container
+  if (editorContainer && editorContainer.parentElement) {
+    editorContainer.parentElement.insertBefore(buttonWrapper, editorContainer.nextSibling);
+  } else {
+    actionsContainer.appendChild(buttonWrapper);
+  }
+
+  console.log('🧠 LinkSage: Post Enhancer button injected successfully ✓');
 }
 
 /**
@@ -766,50 +822,43 @@ async function handlePostEnhancer(shareBox, button) {
       return;
     }
 
-    // Get current text (if any) to use as context/topic
+    // Get current text
     const currentText = textEditor.textContent.trim();
 
-    // Show prompt dialog for user input
-    const userTopic = prompt(
-      '✨ Post Enhancer - What would you like to post about?\n\n' +
-      (currentText ? `Current draft: "${currentText}"\n\n` : '') +
-      'Enter a topic, idea, or brief description:',
-      currentText || ''
-    );
-
-    if (!userTopic || userTopic.trim() === '') {
-      return; // User cancelled or entered nothing
+    // Check if there's text to enhance
+    if (!currentText) {
+      alert('Please write something in the post first before enhancing it!');
+      return;
     }
 
     // Update button state - show loading spinner
     const originalHTML = button.innerHTML;
     const originalTitle = button.title;
     button.innerHTML = `
-      <span class="artdeco-button__text">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="linksage-magic-wand-icon" style="width: 20px; height: 20px; animation: spin 1s linear infinite;">
-          <circle cx="12" cy="12" r="10"/>
-        </svg>
-      </span>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 18px; height: 18px; animation: spin 1s linear infinite;">
+        <circle cx="12" cy="12" r="10"/>
+      </svg>
+      <span>Enhancing...</span>
     `;
-    button.title = 'Creating post...';
+    button.title = 'Enhancing post...';
     button.disabled = true;
 
-    // Get user tone preference
-    const { tone = 'professional' } = await chrome.storage.sync.get('tone');
+    // Get user settings
+    const { commentTone, userPersona } = await chrome.storage.local.get(['commentTone', 'userPersona']);
 
-    // Call AI to generate the post
-    const generatedPost = await generatePostWithAI(userTopic.trim(), tone);
+    // Call AI to enhance the post
+    const enhancedPost = await enhancePostWithAI(currentText, GROQ_API_KEY, commentTone || 'professional', userPersona || '');
 
-    // Insert generated post
+    // Insert enhanced post
     textEditor.focus();
     textEditor.innerHTML = '';
 
-    // Create a text node to insert the post
-    const textNode = document.createTextNode(generatedPost);
+    // Create a text node to insert the enhanced post
+    const textNode = document.createTextNode(enhancedPost);
     textEditor.appendChild(textNode);
 
     // Set the text content as well for compatibility
-    textEditor.textContent = generatedPost;
+    textEditor.textContent = enhancedPost;
 
     // Trigger input events
     const inputEvent = new Event('input', { bubbles: true });
@@ -828,13 +877,12 @@ async function handlePostEnhancer(shareBox, button) {
 
     // Success feedback - show checkmark
     button.innerHTML = `
-      <span class="artdeco-button__text">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px;">
-          <polyline points="20 6 9 17 4 12"/>
-        </svg>
-      </span>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 18px; height: 18px;">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+      <span>Enhanced!</span>
     `;
-    button.title = 'Post created!';
+    button.title = 'Post enhanced!';
     setTimeout(() => {
       button.innerHTML = originalHTML;
       button.title = originalTitle;
@@ -847,12 +895,11 @@ async function handlePostEnhancer(shareBox, button) {
 
     // Reset button - show X mark
     button.innerHTML = `
-      <span class="artdeco-button__text">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px;">
-          <line x1="18" y1="6" x2="6" y2="18"/>
-          <line x1="6" y1="6" x2="18" y2="18"/>
-        </svg>
-      </span>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 18px; height: 18px;">
+        <line x1="18" y1="6" x2="6" y2="18"/>
+        <line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+      <span>Error</span>
     `;
     button.title = 'Error occurred';
     setTimeout(() => {
@@ -861,6 +908,91 @@ async function handlePostEnhancer(shareBox, button) {
       button.disabled = false;
     }, 2000);
   }
+}
+
+/**
+ * Enhance existing post using AI
+ * @param {string} post - The existing post text
+ * @param {string} apiKey - Groq API key
+ * @param {string} tone - Post tone
+ * @param {string} userPersona - User's persona
+ * @returns {Promise<string>} - Enhanced post
+ */
+async function enhancePostWithAI(post, apiKey, tone, userPersona) {
+  const toneInstructions = {
+    professional: 'Make it more professional, impactful, and authoritative while maintaining authenticity.',
+    friendly: 'Make it warmer, more engaging, and conversational while keeping the original message.',
+    thoughtful: 'Make it more reflective, nuanced, and thought-provoking while preserving the main idea.'
+  };
+
+  const personaContext = userPersona ? `\nUser Persona: ${userPersona}` : '';
+
+  const systemPrompt = `You are an expert LinkedIn content enhancement specialist.
+
+Your task is to improve an existing LinkedIn post by:
+1. Making it more impactful and engaging
+2. Improving grammar, clarity, and flow
+3. Adding relevant insights or perspectives
+4. Maintaining authenticity and human voice
+5. Keeping it concise and scannable${personaContext}
+
+Guidelines:
+- ${toneInstructions[tone] || toneInstructions.professional}
+- Keep it authentic and human-like
+- Do not change the core message or intent
+- Preserve the original structure if it works well
+- Avoid hashtags unless already present
+- Output only the enhanced post, no explanations
+- Do NOT include any quotation marks or quotes in your response
+- Return ONLY the enhanced post text, nothing else`;
+
+  const requestBody = {
+    model: GROQ_MODEL,
+    messages: [
+      {
+        role: 'system',
+        content: systemPrompt
+      },
+      {
+        role: 'user',
+        content: `Original post: "${post}"\n\nPlease enhance this post to make it more impactful and engaging.`
+      }
+    ],
+    temperature: 0.7,
+    max_tokens: 500,
+    top_p: 0.9,
+    stream: false
+  };
+
+  const response = await fetch(GROQ_API_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`
+    },
+    body: JSON.stringify(requestBody)
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error?.message || `API request failed: ${response.status}`);
+  }
+
+  const data = await response.json();
+  let enhancedText = data.choices?.[0]?.message?.content;
+
+  if (!enhancedText) {
+    throw new Error('No enhanced post generated from API');
+  }
+
+  // Remove surrounding quotes if present
+  enhancedText = enhancedText.trim();
+  if ((enhancedText.startsWith('"') && enhancedText.endsWith('"')) ||
+      (enhancedText.startsWith("'") && enhancedText.endsWith("'"))) {
+    enhancedText = enhancedText.slice(1, -1);
+  }
+
+  return enhancedText;
 }
 
 /**
@@ -1494,11 +1626,26 @@ function displayProfileOverlay(profileData) {
       if (profileData["Contact Info"] && profileData["Contact Info"].Email && profileData["Contact Info"].Email.length > 0) {
         email = profileData["Contact Info"].Email[0].value || '';
       }
+      
+      // If no email found, use inferred emails
+      if (!email && profileData["Contact Info"] && profileData["Contact Info"].Email && profileData["Contact Info"].Email.length > 0) {
+        email = profileData["Contact Info"].Email[0].value || '';
+      }
+      
+      // Fallback: generate a placeholder email from name if no email found
+      if (!email && profileData.Name) {
+        const nameParts = profileData.Name.toLowerCase().split(' ');
+        if (nameParts.length >= 2) {
+          email = `${nameParts[0]}.${nameParts[nameParts.length - 1]}@linkedin.com`;
+        } else {
+          email = `${nameParts[0]}@linkedin.com`;
+        }
+      }
 
       // Create profile object matching the structure expected by popup.js
       const newProfile = {
         name: profileData.Name || 'Unknown',
-        email: email,
+        email: email || 'no-email@linkedin.com',
         headline: profileData.Headline || '',
         location: profileData.Location || '',
         profileUrl: window.location.href,
@@ -1518,11 +1665,19 @@ function displayProfileOverlay(profileData) {
 
       // Add to saved profiles
       savedProfiles.push(newProfile);
+      
+      console.log('🧠 LinkSage: About to save profiles. Total profiles:', savedProfiles.length);
+      console.log('🧠 LinkSage: New profile being saved:', newProfile);
+      console.log('🧠 LinkSage: All profiles to save:', savedProfiles);
 
       // Save to storage
       await chrome.storage.local.set({ savedProfiles });
+      
+      // Verify save was successful
+      const verification = await chrome.storage.local.get('savedProfiles');
+      console.log('🧠 LinkSage: Verification - profiles in storage after save:', verification.savedProfiles);
 
-      console.log('🧠 LynkSurf: Profile saved successfully:', newProfile);
+      console.log('🧠 LinkSage: Profile saved successfully:', newProfile);
       
       // Notify popup if it's open
       chrome.runtime.sendMessage({ action: 'profileSaved' }).catch(() => {
