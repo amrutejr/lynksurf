@@ -398,7 +398,7 @@ Guidelines:
   // Remove surrounding quotes if present
   enhancedText = enhancedText.trim();
   if ((enhancedText.startsWith('"') && enhancedText.endsWith('"')) ||
-      (enhancedText.startsWith("'") && enhancedText.endsWith("'"))) {
+    (enhancedText.startsWith("'") && enhancedText.endsWith("'"))) {
     enhancedText = enhancedText.slice(1, -1);
   }
 
@@ -674,51 +674,10 @@ function injectPostEnhancer() {
 }
 
 /**
- * Inject Post Enhancer button into share box actions
- * @param {HTMLElement} actionsContainer - The actions container
- * @param {HTMLElement} shareBox - The share box element
+ * Create the Enhance Post button with styles and events
+ * @returns {HTMLElement} The button element
  */
-function injectPostEnhancerButton(actionsContainer, shareBox) {
-  // Check if button already exists
-  const existingButton = shareBox.querySelector('.linksage-post-enhancer-btn');
-  if (existingButton) {
-    console.log('🧠 LinkSage: Button already exists, skipping');
-    return;
-  }
-
-  console.log('🧠 LinkSage: Injecting Post Enhancer button into share box');
-
-  // Find the text editor container to place button below it
-  const textEditor = shareBox.querySelector('.ql-editor, [role="textbox"][contenteditable="true"]');
-  
-  if (!textEditor) {
-    console.warn('🧠 LinkSage: Could not find text editor in share box');
-    return;
-  }
-
-  // Try multiple selectors to find the editor container
-  let editorContainer = textEditor?.closest('.editor-container') ||
-    textEditor?.closest('.ql-container') ||
-    textEditor?.closest('[class*="editor"]') ||
-    textEditor?.closest('[class*="text"]') ||
-    textEditor?.parentElement?.parentElement ||
-    textEditor?.parentElement;
-  
-  console.log('🧠 LinkSage: Found editor container:', editorContainer?.className);
-
-  // Create a wrapper div for the button
-  const buttonWrapper = document.createElement('div');
-  buttonWrapper.style.cssText = `
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    padding: 12px 16px;
-    background: #ffffff;
-    border-top: 1px solid #ffffff;
-    gap: 8px;
-  `;
-
-  // Create the button
+function createEnhanceButton() {
   const button = document.createElement('button');
   button.className = 'linksage-post-enhancer-btn';
   button.type = 'button';
@@ -774,6 +733,112 @@ function injectPostEnhancerButton(actionsContainer, shareBox) {
     button.style.transform = 'translateY(0)';
   });
 
+  return button;
+}
+
+/**
+ * Inject Post Enhancer button into share box actions
+ * @param {HTMLElement} actionsContainer - The actions container
+ * @param {HTMLElement} shareBox - The share box element
+ */
+function injectPostEnhancerButton(actionsContainer, shareBox) {
+  // Check if button already exists
+  const existingButton = shareBox.querySelector('.linksage-post-enhancer-btn');
+  if (existingButton) {
+    console.log('🧠 LinkSage: Button already exists, skipping');
+    return;
+  }
+
+  console.log('🧠 LinkSage: Injecting Post Enhancer button into share box');
+
+  // PRIORITY 1: Check for the redesigned footer container
+  const footerContainer = shareBox.querySelector('.share-creation-state__schedule-and-post-container');
+  if (footerContainer) {
+    console.log('🧠 LinkSage: Found share-creation-state__schedule-and-post-container, injecting button there');
+
+    // Create a wrapper for our button to sit nicely next to the other actions
+    const buttonWrapper = document.createElement('div');
+    buttonWrapper.className = 'linksage-share-footer-btn-wrapper';
+    buttonWrapper.style.cssText = `
+      display: flex;
+      align-items: center;
+      margin-right: 8px;
+    `;
+
+    // Create the button (simplified creation for this context)
+    const button = createEnhanceButton();
+    buttonWrapper.appendChild(button);
+
+    // Insert before the share box actions (Post button)
+    const shareActions = footerContainer.querySelector('.share-box_actions');
+    if (shareActions) {
+      footerContainer.insertBefore(buttonWrapper, shareActions);
+    } else {
+      footerContainer.appendChild(buttonWrapper);
+    }
+
+    // Add click handler
+    button.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      handlePostEnhancer(shareBox, button);
+    });
+
+    return;
+  }
+
+  // PRIORITY 2: Try to find the update-components-actor__container (Old Design)
+  let targetContainer = shareBox.querySelector('.update-components-actor__container');
+
+  if (targetContainer) {
+    console.log('🧠 LinkSage: Found update-components-actor__container, injecting button there');
+    injectButtonIntoContainer(targetContainer, shareBox);
+    return;
+  }
+
+  // Fallback: Find the text editor container to place button below it
+  let textEditor = shareBox.querySelector('.ql-editor');
+
+  if (!textEditor) {
+    textEditor = shareBox.querySelector('[contenteditable="true"]');
+  }
+
+  if (!textEditor) {
+    textEditor = shareBox.querySelector('[role="textbox"]');
+  }
+
+  if (!textEditor) {
+    console.warn('🧠 LinkSage: Could not find text editor in share box. Available elements:', shareBox.innerHTML.substring(0, 500));
+    return;
+  }
+
+  console.log('🧠 LinkSage: Found text editor:', textEditor.className);
+
+  // Try multiple selectors to find the editor container
+  let editorContainer = textEditor?.closest('.editor-container') ||
+    textEditor?.closest('.ql-container') ||
+    textEditor?.closest('[class*="editor"]') ||
+    textEditor?.closest('[class*="text"]') ||
+    textEditor?.parentElement?.parentElement ||
+    textEditor?.parentElement;
+
+  console.log('🧠 LinkSage: Found editor container:', editorContainer?.className);
+
+  // Create a wrapper div for the button
+  const buttonWrapper = document.createElement('div');
+  buttonWrapper.style.cssText = `
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 12px 16px;
+    background: #ffffff;
+    border-top: 1px solid #ffffff;
+    gap: 8px;
+  `;
+
+  // Create the button
+  const button = createEnhanceButton();
+
   // Add click handler
   button.addEventListener('click', (e) => {
     e.preventDefault();
@@ -804,6 +869,80 @@ function injectPostEnhancerButton(actionsContainer, shareBox) {
   }
 
   console.log('🧠 LinkSage: Post Enhancer button injected successfully ✓');
+}
+
+/**
+ * Inject button directly into a specific container
+ * @param {HTMLElement} container - The target container
+ * @param {HTMLElement} shareBox - The share box element
+ */
+function injectButtonIntoContainer(container, shareBox) {
+  // Create the button
+  const button = document.createElement('button');
+  button.className = 'linksage-post-enhancer-btn';
+  button.type = 'button';
+  button.title = 'Post Enhancer';
+  button.setAttribute('aria-label', 'Post Enhancer');
+
+  // Create button content with magic wand icon and text
+  button.innerHTML = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="linksage-magic-wand-icon" style="width: 18px; height: 18px; flex-shrink: 0;">
+      <path d="M15 4V2"/>
+      <path d="M15 16v-2"/>
+      <path d="M8 9h2"/>
+      <path d="M20 9h2"/>
+      <path d="M17.8 11.8 19 13"/>
+      <path d="M15 9h0"/>
+      <path d="M17.8 6.2 19 5"/>
+      <path d="m3 21 9-9"/>
+      <path d="M12.2 6.2 11 5"/>
+    </svg>
+    <span>Enhance</span>
+  `;
+
+  // Apply custom styles to button
+  button.style.cssText = `
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 8px rgba(139, 92, 246, 0.3);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    letter-spacing: 0.3px;
+  `;
+
+  // Add hover effect
+  button.addEventListener('mouseenter', () => {
+    button.style.background = 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)';
+    button.style.boxShadow = '0 4px 10px rgba(139, 92, 246, 0.35)';
+    button.style.transform = 'translateY(-1px)';
+  });
+
+  button.addEventListener('mouseleave', () => {
+    button.style.background = 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)';
+    button.style.boxShadow = '0 2px 8px rgba(139, 92, 246, 0.3)';
+    button.style.transform = 'translateY(0)';
+  });
+
+  // Add click handler
+  button.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    handlePostEnhancer(shareBox, button);
+  });
+
+  // Append button to container
+  container.appendChild(button);
+  console.log('🧠 LinkSage: Post Enhancer button injected into update-components-actor__container ✓');
 }
 
 /**
@@ -990,7 +1129,7 @@ Guidelines:
   // Remove surrounding quotes if present
   enhancedText = enhancedText.trim();
   if ((enhancedText.startsWith('"') && enhancedText.endsWith('"')) ||
-      (enhancedText.startsWith("'") && enhancedText.endsWith("'"))) {
+    (enhancedText.startsWith("'") && enhancedText.endsWith("'"))) {
     enhancedText = enhancedText.slice(1, -1);
   }
 
@@ -1086,7 +1225,7 @@ function isProfilePage() {
     !path.includes('/messaging') &&
     !path.includes('/jobs/') &&
     !path.includes('/overlay/');
-  
+
   if (isProfile) {
     console.log('🧠 LynkSurf: Detected profile page:', window.location.href);
   }
@@ -1628,12 +1767,12 @@ function displayProfileOverlay(profileData) {
       if (profileData["Contact Info"] && profileData["Contact Info"].Email && profileData["Contact Info"].Email.length > 0) {
         email = profileData["Contact Info"].Email[0].value || '';
       }
-      
+
       // If no email found, use inferred emails
       if (!email && profileData["Contact Info"] && profileData["Contact Info"].Email && profileData["Contact Info"].Email.length > 0) {
         email = profileData["Contact Info"].Email[0].value || '';
       }
-      
+
       // Fallback: generate a placeholder email from name if no email found
       if (!email && profileData.Name) {
         const nameParts = profileData.Name.toLowerCase().split(' ');
@@ -1667,20 +1806,20 @@ function displayProfileOverlay(profileData) {
 
       // Add to saved profiles
       savedProfiles.push(newProfile);
-      
+
       console.log('🧠 LinkSage: About to save profiles. Total profiles:', savedProfiles.length);
       console.log('🧠 LinkSage: New profile being saved:', newProfile);
       console.log('🧠 LinkSage: All profiles to save:', savedProfiles);
 
       // Save to storage
       await chrome.storage.local.set({ savedProfiles });
-      
+
       // Verify save was successful
       const verification = await chrome.storage.local.get('savedProfiles');
       console.log('🧠 LinkSage: Verification - profiles in storage after save:', verification.savedProfiles);
 
       console.log('🧠 LinkSage: Profile saved successfully:', newProfile);
-      
+
       // Notify popup if it's open
       chrome.runtime.sendMessage({ action: 'profileSaved' }).catch(() => {
         // Popup might not be open, that's okay
