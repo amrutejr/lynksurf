@@ -686,7 +686,7 @@ function createEnhanceButton() {
 
   // Create button content with magic wand icon and text
   button.innerHTML = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="linksage-magic-wand-icon" style="width: 18px; height: 18px; flex-shrink: 0;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="linksage-magic-wand-icon" style="width: 24px; height: 24px; flex-shrink: 0;">
       <path d="M15 4V2"/>
       <path d="M15 16v-2"/>
       <path d="M8 9h2"/>
@@ -705,17 +705,17 @@ function createEnhanceButton() {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    padding: 10px 18px;
+    gap: 10px;
+    padding: 16px 32px;
     background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
     color: white;
     border: none;
-    border-radius: 6px;
-    font-size: 14px;
+    border-radius: 24px;
+    font-size: 18px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 2px 8px rgba(139, 92, 246, 0.3);
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     letter-spacing: 0.3px;
   `;
@@ -770,8 +770,15 @@ function injectPostEnhancerButton(actionsContainer, shareBox) {
     buttonWrapper.appendChild(button);
 
     // Insert before the share box actions (Post button)
+    // Insert after the schedule clock button if it exists
+    const scheduleClock = footerContainer.querySelector('.share-creation-state__schedule-clock-btn');
     const shareActions = footerContainer.querySelector('.share-box_actions');
-    if (shareActions) {
+
+    if (scheduleClock) {
+      console.log('🧠 LinkSage: Found schedule clock, inserting after it');
+      scheduleClock.after(buttonWrapper);
+    } else if (shareActions) {
+      console.log('🧠 LinkSage: Schedule clock not found, inserting before share actions');
       footerContainer.insertBefore(buttonWrapper, shareActions);
     } else {
       footerContainer.appendChild(buttonWrapper);
