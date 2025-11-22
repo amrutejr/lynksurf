@@ -712,9 +712,16 @@ function injectPostEnhancerButton(actionsContainer, shareBox) {
 
   console.log('🧠 LinkSage: Injecting Post Enhancer button');
 
-  // Find the text editor container to place button above it
+  // Find the text editor container to place button below it
   const textEditor = shareBox.querySelector('.ql-editor, [role="textbox"][contenteditable="true"]');
-  const editorContainer = textEditor?.closest('.ql-container, [class*="editor"], [class*="text"]') || textEditor?.parentElement;
+  
+  // Try multiple selectors to find the editor container
+  let editorContainer = textEditor?.closest('.editor-container') ||
+    textEditor?.closest('.ql-container') ||
+    textEditor?.closest('[class*="editor"]') ||
+    textEditor?.closest('[class*="text"]') ||
+    textEditor?.parentElement?.parentElement ||
+    textEditor?.parentElement;
 
   // Create a wrapper div for the button
   const buttonWrapper = document.createElement('div');
@@ -724,7 +731,7 @@ function injectPostEnhancerButton(actionsContainer, shareBox) {
     justify-content: flex-end;
     padding: 12px 16px;
     background: #ffffff;
-    border-top: 1px solid #e5e5e5;
+    border-top: 1px solid #ffffff;
     gap: 8px;
   `;
 
@@ -794,11 +801,23 @@ function injectPostEnhancerButton(actionsContainer, shareBox) {
   // Append button to wrapper
   buttonWrapper.appendChild(button);
 
-  // Insert the wrapper below the text editor if found, otherwise append to actions container
+  // Insert the wrapper below the text editor if found
   if (editorContainer && editorContainer.parentElement) {
+    // Try to insert right after the editor container
     editorContainer.parentElement.insertBefore(buttonWrapper, editorContainer.nextSibling);
-  } else {
+    console.log('🧠 LinkSage: Post Enhancer button injected below editor ✓');
+  } else if (textEditor && textEditor.parentElement) {
+    // Fallback: insert after the text editor itself
+    textEditor.parentElement.insertBefore(buttonWrapper, textEditor.nextSibling);
+    console.log('🧠 LinkSage: Post Enhancer button injected after text editor ✓');
+  } else if (actionsContainer) {
+    // Last resort: append to actions container
     actionsContainer.appendChild(buttonWrapper);
+    console.log('🧠 LinkSage: Post Enhancer button appended to actions container ✓');
+  } else {
+    // Final fallback: append to share box
+    shareBox.appendChild(buttonWrapper);
+    console.log('🧠 LinkSage: Post Enhancer button appended to share box ✓');
   }
 
   console.log('🧠 LinkSage: Post Enhancer button injected successfully ✓');
