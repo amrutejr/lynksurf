@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadProfiles();
   initializeCustomMessage();
   initializeExport();
+  initializeProfileActions();
 
   // Refresh profiles when popup gains focus
   window.addEventListener('focus', loadProfiles);
@@ -124,6 +125,45 @@ function initializeButtons() {
 }
 
 /**
+ * Initialize event delegation for profile actions (View, Edit, Delete)
+ */
+function initializeProfileActions() {
+  const tableBody = document.getElementById('profilesTableBody');
+  if (!tableBody) return;
+
+  tableBody.addEventListener('click', (e) => {
+    const target = e.target;
+    // Handle clicks on the button or its children (icon)
+    const btn = target.closest('button');
+
+    if (!btn) return;
+
+    const row = btn.closest('tr');
+    if (!row) return;
+
+    const index = parseInt(row.getAttribute('data-index'), 10);
+    if (isNaN(index)) return;
+
+    if (btn.classList.contains('view-btn')) {
+      console.log('🧠 LinkSage: View button clicked for index', index);
+      viewProfile(index);
+    } else if (btn.classList.contains('edit-btn')) {
+      console.log('🧠 LinkSage: Edit button clicked for index', index);
+      editProfile(index);
+    } else if (btn.classList.contains('delete-btn')) {
+      console.log('🧠 LinkSage: Delete button clicked for index', index);
+      deleteProfile(index);
+    } else if (btn.classList.contains('save-btn')) {
+      console.log('🧠 LinkSage: Save button clicked for index', index);
+      saveProfile(index);
+    } else if (btn.classList.contains('cancel-btn')) {
+      console.log('🧠 LinkSage: Cancel button clicked for index', index);
+      cancelEdit(index);
+    }
+  });
+}
+
+/**
  * Load saved settings from chrome.storage.local
  */
 function loadSettings() {
@@ -212,9 +252,9 @@ function displayProfiles(profiles) {
       </td>
       <td>
         <div class="profile-actions">
-          <button class="action-btn view-btn" onclick="viewProfile(${index})" title="View Profile">👁️</button>
-          <button class="action-btn edit-btn" onclick="editProfile(${index})" title="Edit">✏️</button>
-          <button class="action-btn delete-btn" onclick="deleteProfile(${index})" title="Delete">🗑️</button>
+          <button class="action-btn view-btn" title="View Profile">👁️</button>
+          <button class="action-btn edit-btn" title="Edit">✏️</button>
+          <button class="action-btn delete-btn" title="Delete">🗑️</button>
         </div>
       </td>
     </tr>
@@ -256,8 +296,8 @@ function editProfile(index) {
     emailCell.innerHTML = `<input type="email" class="profile-email-input" value="${escapeHtml(profile.email)}">`;
     actionsCell.innerHTML = `
       <div class="profile-actions">
-        <button class="action-btn save-btn" onclick="saveProfile(${index})">Save</button>
-        <button class="action-btn cancel-btn" onclick="cancelEdit(${index})">Cancel</button>
+        <button class="action-btn save-btn">Save</button>
+        <button class="action-btn cancel-btn">Cancel</button>
       </div>
     `;
   });
@@ -297,16 +337,25 @@ function cancelEdit(index) {
  * Delete a profile
  */
 function deleteProfile(index) {
-  if (confirm('Are you sure you want to delete this profile?')) {
-    chrome.storage.local.get(['savedProfiles'], (result) => {
-      const profiles = result.savedProfiles || [];
+  // Removed confirm dialog to debug issues
+  console.log('🧠 LinkSage: Attempting to delete profile at index', index);
+
+  chrome.storage.local.get(['savedProfiles'], (result) => {
+    const profiles = result.savedProfiles || [];
+    console.log('🧠 LinkSage: Current profiles before delete:', profiles.length);
+
+    if (index >= 0 && index < profiles.length) {
       profiles.splice(index, 1);
+      console.log('🧠 LinkSage: Profile deleted, new count:', profiles.length);
 
       chrome.storage.local.set({ savedProfiles: profiles }, () => {
+        console.log('🧠 LinkSage: Storage updated, reloading profiles');
         loadProfiles();
       });
-    });
-  }
+    } else {
+      console.error('🧠 LinkSage: Invalid index for deletion:', index);
+    }
+  });
 }
 
 /**

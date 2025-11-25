@@ -691,7 +691,7 @@ function createEnhanceButton() {
 
   // Create button content with magic wand icon and text
   button.innerHTML = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="linksage-magic-wand-icon" style="width: 24px; height: 24px; flex-shrink: 0;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="linksage-magic-wand-icon">
       <path d="M15 4V2"/>
       <path d="M15 16v-2"/>
       <path d="M8 9h2"/>
@@ -704,39 +704,6 @@ function createEnhanceButton() {
     </svg>
     <span>Enhance</span>
   `;
-
-  // Apply custom styles to button
-  button.style.cssText = `
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    padding: 16px 32px;
-    background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
-    color: white;
-    border: none;
-    border-radius: 24px;
-    font-size: 18px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    letter-spacing: 0.3px;
-  `;
-
-  // Add hover effect
-  button.addEventListener('mouseenter', () => {
-    button.style.background = 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)';
-    button.style.boxShadow = '0 4px 10px rgba(139, 92, 246, 0.35)';
-    button.style.transform = 'translateY(-1px)';
-  });
-
-  button.addEventListener('mouseleave', () => {
-    button.style.background = 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)';
-    button.style.boxShadow = '0 2px 6px rgba(139, 92, 246, 0.25)';
-    button.style.transform = 'translateY(0)';
-  });
 
   return button;
 }
