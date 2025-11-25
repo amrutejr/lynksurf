@@ -3,16 +3,17 @@
 // Make sure to set GROQ_API_KEY and BACKEND_CLIENT_KEY in Vercel env
 
 export default async function handler(req, res) {
-  // Allow only POST
+  // Always set CORS headers
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-extension-key');
+
+  // Handle OPTIONS preflight
   if (req.method === 'OPTIONS') {
-    // CORS preflight response
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-extension-key');
-    return res.status(204).end();
+    return res.status(200).end();
   }
+
   if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST, OPTIONS');
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
@@ -22,23 +23,23 @@ export default async function handler(req, res) {
     const clientKey = req.headers['x-extension-key'] || '';
 
     if (BACKEND_CLIENT_KEY && clientKey !== BACKEND_CLIENT_KEY) {
-      return jsonError(res, 401, 'Unauthorized: invalid extension key');
+      return res.status(401).json({ error: 'Unauthorized: invalid extension key' });
     }
 
     // Basic body validation
     const body = req.body;
     if (!body || !body.model || !Array.isArray(body.messages)) {
-      return jsonError(res, 400, 'Invalid request body: expected { model, messages }');
+      return res.status(400).json({ error: 'Invalid request body: expected { model, messages }' });
     }
-
-    // Whitelist model names if you want (optional)
-    // const allowedModels = ['llama-3.3-70b-versatile', 'gpt-4o']; // example
-    // if (!allowedModels.includes(body.model)) return jsonError(res, 400, 'Model not allowed');
 
     // Forward to Groq/OpenAI-like endpoint
     const GROQ_API_ENDPOINT = process.env.GROQ_API_ENDPOINT || 'https://api.groq.com/openai/v1/chat/completions';
     const GROQ_API_KEY = process.env.GROQ_API_KEY;
-    if (!GROQ_API_KEY) return jsonError(res, 500, 'Server misconfigured: missing GROQ_API_KEY');
+
+    if (!GROQ_API_KEY) {
+      console.error('Server misconfigured: missing GROQ_API_KEY');
+      return res.status(500).json({ error: 'Server configuration error' });
+    }
 
     // Build payload - restrict max tokens client can request to avoid abuse
     const safePayload = {
@@ -54,36 +55,29 @@ export default async function handler(req, res) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${GROQ_API_KEY}` 
+        'Authorization': `Bearer ${GROQ_API_KEY}`
       },
-      body: JSON.stringify(safePayload),
-      // no-cache to keep logs fresh
+      body: JSON.stringify(safePayload)
     });
 
-    const text = await response.text();
-
-    // mirror status code and content-type
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-extension-key');
-
-    // Try parse JSON
-    try {
-      const json = JSON.parse(text);
-      return res.status(response.status).json(json);
-    } catch {
-      // raw text fallback
-      res.status(response.status).send(text);
+    // Handle upstream errors
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`Groq API error (${response.status}):`, errorText);
+      try {
+        const errorJson = JSON.parse(errorText);
+        return res.status(response.status).json(errorJson);
+      } catch {
+        return res.status(response.status).json({ error: `Upstream error: ${response.statusText}`, details: errorText });
+      }
     }
+
+    const data = await response.json();
+    return res.status(200).json(data);
+
   } catch (err) {
     console.error('Proxy error:', err);
-    return jsonError(res, 500, 'Internal server error');
+    return res.status(500).json({ error: 'Internal server error', details: err.message });
   }
 }
 
-function jsonError(res, status, message) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-extension-key');
-  return res.status(status).json({ error: message });
-}

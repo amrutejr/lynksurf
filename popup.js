@@ -5,15 +5,19 @@
 
 let selectedTone = 'professional';
 
+// Configuration
+const BACKEND_AI_ENDPOINT = 'https://linksurf-k5dc3qpuh-abhinavs-projects-938b3e6e.vercel.app/api/groq/chat';
+const BACKEND_CLIENT_KEY = '45ed4e3181fe023c34841cebc858e28fb7fa3c8b1f5f016692b06e44bd7fd3bf';
+
 // Initialize when popup opens
 document.addEventListener('DOMContentLoaded', () => {
   console.log('🧠 LinkSage: Popup DOMContentLoaded event fired');
-  
+
   // Debug: Check storage immediately
   chrome.storage.local.get(null, (allData) => {
     console.log('🧠 LinkSage: All storage data:', allData);
   });
-  
+
   initializeTabs();
   initializeToneCards();
   initializeButtons();
@@ -21,10 +25,10 @@ document.addEventListener('DOMContentLoaded', () => {
   loadProfiles();
   initializeCustomMessage();
   initializeExport();
-  
+
   // Refresh profiles when popup gains focus
   window.addEventListener('focus', loadProfiles);
-  
+
   // Listen for profile updates from content script
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.action === 'profileSaved') {
@@ -94,7 +98,7 @@ function initializeButtons() {
   if (saveBtn) {
     saveBtn.addEventListener('click', saveChanges);
   }
-  
+
   if (testBtn) {
     testBtn.addEventListener('click', () => {
       console.log('🧠 LinkSage: Test button clicked');
@@ -106,7 +110,7 @@ function initializeButtons() {
         profileUrl: 'https://linkedin.com/in/johndoe',
         savedAt: new Date().toISOString()
       };
-      
+
       chrome.storage.local.get(['savedProfiles'], (result) => {
         const profiles = result.savedProfiles || [];
         profiles.push(testProfile);
@@ -163,7 +167,7 @@ function saveChanges() {
  */
 function loadProfiles() {
   console.log('🧠 LinkSage: loadProfiles called');
-  
+
   // Add a small delay to ensure DOM is ready
   setTimeout(() => {
     chrome.storage.local.get(['savedProfiles'], (result) => {
@@ -180,7 +184,7 @@ function loadProfiles() {
  */
 function displayProfiles(profiles) {
   const tableBody = document.getElementById('profilesTableBody');
-  
+
   if (!tableBody) {
     console.error('🧠 LinkSage: profilesTableBody element not found!');
     return;
@@ -195,7 +199,7 @@ function displayProfiles(profiles) {
   }
 
   console.log('🧠 LinkSage: Rendering', profiles.length, 'profiles');
-  
+
   tableBody.innerHTML = profiles.map((profile, index) => {
     console.log(`🧠 LinkSage: Rendering profile ${index}:`, profile.name, profile.email);
     return `
@@ -468,33 +472,21 @@ The message should:
 
 Generate only the message, no additional text or formatting.`;
 
-          // Call Groq API using pre-configured key
-          const apiResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer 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`,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              model: 'llama-3.3-70b-versatile',
-              messages: [
-                {
-                  role: 'user',
-                  content: prompt
-                }
-              ],
-              max_tokens: 150,
-              temperature: 0.7
-            })
+          // Call Backend AI Proxy
+          const apiResponse = await callBackendAI({
+            model: 'llama-3.3-70b-versatile',
+            messages: [
+              {
+                role: 'user',
+                content: prompt
+              }
+            ],
+            max_tokens: 150,
+            temperature: 0.7
           });
 
-          if (!apiResponse.ok) {
-            const errorData = await apiResponse.json();
-            throw new Error(errorData.error?.message || 'Failed to generate message. Please try again.');
-          }
+          const generatedMessage = apiResponse.choices[0].message.content.trim();
 
-          const data = await apiResponse.json();
-          const generatedMessage = data.choices[0].message.content.trim();
 
           // Display the message
           document.getElementById('generatedMessage').textContent = generatedMessage;
@@ -633,3 +625,38 @@ function escapeCsvField(field) {
   return stringField;
 }
 
+
+/**
+ * Call backend AI proxy
+ */
+async function callBackendAI(payload) {
+  const resp = await fetch(BACKEND_AI_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-extension-key': BACKEND_CLIENT_KEY
+    },
+    body: JSON.stringify(payload)
+  });
+
+  if (!resp.ok) {
+    const errorText = await resp.text();
+    console.error(`🧠 LinkSage: Backend error ${resp.status}`, errorText);
+
+    let errorMessage = `Backend responded ${resp.status}`;
+    try {
+      const errorJson = JSON.parse(errorText);
+      if (errorJson.error) {
+        errorMessage = errorJson.error.message || errorJson.error;
+      }
+    } catch (e) {
+      if (errorText.includes('<!DOCTYPE html>')) {
+        errorMessage = 'Backend authentication failed. Please check Vercel settings.';
+      } else {
+        errorMessage = `Backend error: ${errorText.substring(0, 100)}`;
+      }
+    }
+    throw new Error(errorMessage);
+  }
+  return resp.json();
+}
