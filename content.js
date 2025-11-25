@@ -5,7 +5,7 @@
 
 // Configuration
 const GROQ_MODEL = 'llama-3.3-70b-versatile'; // Fast and powerful Groq model
-const BACKEND_AI_ENDPOINT = 'https://linksurf-k5dc3qpuh-abhinavs-projects-938b3e6e.vercel.app/api/groq/chat.js'; // Replace with your deployed Vercel URL
+const BACKEND_AI_ENDPOINT = 'https://linksurf-k5dc3qpuh-abhinavs-projects-938b3e6e.vercel.app/api/groq/chat'; // Replace with your deployed Vercel URL
 const BACKEND_CLIENT_KEY = '45ed4e3181fe023c34841cebc858e28fb7fa3c8b1f5f016692b06e44bd7fd3bf'; // Set in Vercel env and here
 const BUTTON_CHECK_INTERVAL = 2000; // Check for new comment boxes every 2 seconds
 const PROCESSED_CLASS = 'linksage-processed';
