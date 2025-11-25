@@ -705,6 +705,47 @@ function createEnhanceButton() {
     <span>Enhance</span>
   `;
 
+  // Apply custom premium styles directly to ensure they work in Shadow DOM
+  Object.assign(button.style, {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '8px',
+    padding: '8px 16px',
+    borderRadius: '20px',
+    background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+    color: 'white',
+    border: 'none',
+    cursor: 'pointer',
+    transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+    position: 'relative',
+    margin: '0 8px',
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+    fontSize: '14px',
+    fontWeight: '600',
+    boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)',
+    height: '32px',
+    width: 'auto',
+    zIndex: '1000'
+  });
+
+  // Add hover effects via JS
+  button.addEventListener('mouseenter', () => {
+    button.style.background = 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)';
+    button.style.boxShadow = '0 6px 16px rgba(99, 102, 241, 0.4)';
+    button.style.transform = 'translateY(-1px)';
+    const icon = button.querySelector('svg');
+    if (icon) icon.style.transform = 'rotate(-15deg) scale(1.1)';
+  });
+
+  button.addEventListener('mouseleave', () => {
+    button.style.background = 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)';
+    button.style.boxShadow = '0 4px 12px rgba(99, 102, 241, 0.3)';
+    button.style.transform = 'translateY(0)';
+    const icon = button.querySelector('svg');
+    if (icon) icon.style.transform = 'none';
+  });
+
   return button;
 }
 
