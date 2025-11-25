@@ -5,8 +5,8 @@
 
 // Configuration
 const GROQ_MODEL = 'llama-3.3-70b-versatile'; // Fast and powerful Groq model
-const GROQ_API_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
-const GROQ_API_KEY = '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'; // Pre-configured API key
+const BACKEND_AI_ENDPOINT = 'https://your-vercel-app.vercel.app/api/groq/chat'; // Replace with your deployed Vercel URL
+const BACKEND_CLIENT_KEY = 'paste-backend-client-key-here'; // Set in Vercel env and here
 const BUTTON_CHECK_INTERVAL = 2000; // Check for new comment boxes every 2 seconds
 const PROCESSED_CLASS = 'linksage-processed';
 
@@ -14,6 +14,28 @@ const PROCESSED_CLASS = 'linksage-processed';
 const processedBoxes = new WeakSet();
 const processedShareBoxes = new WeakSet();
 const processedContainers = new WeakSet();
+
+/**
+ * Call backend AI proxy to avoid exposing API key in extension
+ * @param {Object} payload - Request payload with model, messages, etc.
+ * @returns {Promise<Object>} - API response
+ */
+async function callBackendAI(payload) {
+  const resp = await fetch(BACKEND_AI_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-extension-key': BACKEND_CLIENT_KEY
+    },
+    body: JSON.stringify(payload)
+  });
+
+  if (!resp.ok) {
+    const errBody = await resp.json().catch(() => ({}));
+    throw new Error(errBody.error?.message || errBody.error || `Backend responded ${resp.status}`);
+  }
+  return resp.json();
+}
 
 /**
  * Initialize the extension
@@ -233,11 +255,8 @@ async function handleAutoDraft(commentBox, button) {
     // Get settings (tone preference and persona)
     const { commentTone, userPersona } = await chrome.storage.local.get(['commentTone', 'userPersona']);
 
-    // Use hardcoded API key
-    const apiKey = GROQ_API_KEY;
-
     // Generate comment
-    const generatedComment = await generateComment(postText, apiKey, commentTone || 'professional', userPersona || '');
+    const generatedComment = await generateComment(postText, commentTone || 'professional', userPersona || '');
 
     console.log('🧠 LynkSurf: Generated comment:', generatedComment);
 
@@ -292,7 +311,7 @@ async function handleCommentEnhancer(commentBox, button) {
     const { commentTone, userPersona } = await chrome.storage.local.get(['commentTone', 'userPersona']);
 
     // Enhance the comment
-    const enhancedComment = await enhanceCommentWithAI(existingComment, postText, GROQ_API_KEY, commentTone || 'professional', userPersona || '');
+    const enhancedComment = await enhanceCommentWithAI(existingComment, postText, commentTone || 'professional', userPersona || '');
 
     console.log('🧠 LynkSurf: Enhanced comment:', enhancedComment);
 
@@ -324,12 +343,11 @@ async function handleCommentEnhancer(commentBox, button) {
  * Enhance existing comment using AI
  * @param {string} comment - The existing comment
  * @param {string} postText - The post text for context
- * @param {string} apiKey - Groq API key
  * @param {string} tone - Comment tone
  * @param {string} userPersona - User's persona
  * @returns {Promise<string>} - Enhanced comment
  */
-async function enhanceCommentWithAI(comment, postText, apiKey, tone, userPersona) {
+async function enhanceCommentWithAI(comment, postText, tone, userPersona) {
   const toneInstructions = {
     professional: 'Make it more professional, insightful, and impactful while maintaining the core message.',
     friendly: 'Make it warmer, more engaging, and conversational while keeping the original sentiment.',
@@ -374,21 +392,7 @@ Guidelines:
     stream: false
   };
 
-  const response = await fetch(GROQ_API_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${apiKey}`
-    },
-    body: JSON.stringify(requestBody)
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error?.message || `API request failed: ${response.status}`);
-  }
-
-  const data = await response.json();
+  const data = await callBackendAI(requestBody);
   let enhancedText = data.choices?.[0]?.message?.content;
 
   if (!enhancedText) {
@@ -476,12 +480,11 @@ function extractPostText(commentBox) {
 /**
  * Generate comment using Groq API
  * @param {string} postText - The LinkedIn post text
- * @param {string} apiKey - Groq API key
  * @param {string} tone - Comment tone (professional, friendly, thoughtful)
  * @param {string} userPersona - User's persona description
  * @returns {Promise<string>} - Generated comment
  */
-async function generateComment(postText, apiKey, tone, userPersona) {
+async function generateComment(postText, tone, userPersona) {
   // Build prompt based on tone
   const toneInstructions = {
     professional: 'Respond with a concise, respectful, and insightful tone that fits a corporate or industry discussion.',
@@ -533,21 +536,7 @@ Your goal: Write a concise, human-like comment that would fit naturally on Linke
     stream: false
   };
 
-  const response = await fetch(GROQ_API_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${apiKey}`
-    },
-    body: JSON.stringify(requestBody)
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error?.message || `API request failed: ${response.status}`);
-  }
-
-  const data = await response.json();
+  const data = await callBackendAI(requestBody);
 
   // Extract generated text from Groq response
   const generatedText = data.choices?.[0]?.message?.content;
@@ -995,7 +984,7 @@ async function handlePostEnhancer(shareBox, button) {
     const { commentTone, userPersona } = await chrome.storage.local.get(['commentTone', 'userPersona']);
 
     // Call AI to enhance the post
-    const enhancedPost = await enhancePostWithAI(currentText, GROQ_API_KEY, commentTone || 'professional', userPersona || '');
+    const enhancedPost = await enhancePostWithAI(currentText, commentTone || 'professional', userPersona || '');
 
     // Insert enhanced post
     textEditor.focus();
@@ -1061,12 +1050,11 @@ async function handlePostEnhancer(shareBox, button) {
 /**
  * Enhance existing post using AI
  * @param {string} post - The existing post text
- * @param {string} apiKey - Groq API key
  * @param {string} tone - Post tone
  * @param {string} userPersona - User's persona
  * @returns {Promise<string>} - Enhanced post
  */
-async function enhancePostWithAI(post, apiKey, tone, userPersona) {
+async function enhancePostWithAI(post, tone, userPersona) {
   const toneInstructions = {
     professional: 'Make it more professional, impactful, and authoritative while maintaining authenticity.',
     friendly: 'Make it warmer, more engaging, and conversational while keeping the original message.',
@@ -1112,21 +1100,7 @@ Guidelines:
     stream: false
   };
 
-  const response = await fetch(GROQ_API_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${apiKey}`
-    },
-    body: JSON.stringify(requestBody)
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error?.message || `API request failed: ${response.status}`);
-  }
-
-  const data = await response.json();
+  const data = await callBackendAI(requestBody);
   let enhancedText = data.choices?.[0]?.message?.content;
 
   if (!enhancedText) {
@@ -1173,34 +1147,21 @@ Instructions:
 
 Write the complete post now:`;
 
-  const response = await fetch(GROQ_API_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${GROQ_API_KEY}`
-    },
-    body: JSON.stringify({
-      model: GROQ_MODEL,
-      messages: [
-        {
-          role: 'system',
-          content: 'You are an expert LinkedIn content creator who writes engaging, authentic posts that resonate with professional audiences. You understand storytelling, value creation, and audience engagement.'
-        },
-        {
-          role: 'user',
-          content: prompt
-        }
-      ],
-      temperature: 0.8,
-      max_tokens: 600
-    })
+  const data = await callBackendAI({
+    model: GROQ_MODEL,
+    messages: [
+      {
+        role: 'system',
+        content: 'You are an expert LinkedIn content creator who writes engaging, authentic posts that resonate with professional audiences. You understand storytelling, value creation, and audience engagement.'
+      },
+      {
+        role: 'user',
+        content: prompt
+      }
+    ],
+    temperature: 0.8,
+    max_tokens: 600
   });
-
-  if (!response.ok) {
-    throw new Error(`API request failed: ${response.statusText}`);
-  }
-
-  const data = await response.json();
   let generatedPost = data.choices[0]?.message?.content?.trim();
 
   if (!generatedPost) {
@@ -1599,34 +1560,22 @@ Education: ${profileData.Education.map(e => `${e.degree} from ${e.school}`).join
 Write a professional summary highlighting their expertise, background, and key strengths.`;
 
   try {
-    const response = await fetch(GROQ_API_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${GROQ_API_KEY}`
-      },
-      body: JSON.stringify({
-        model: GROQ_MODEL,
-        messages: [
-          {
-            role: 'system',
-            content: 'You are a professional LinkedIn profile analyst. Create concise, accurate summaries.'
-          },
-          {
-            role: 'user',
-            content: prompt
-          }
-        ],
-        temperature: 0.7,
-        max_tokens: 150
-      })
+    const data = await callBackendAI({
+      model: GROQ_MODEL,
+      messages: [
+        {
+          role: 'system',
+          content: 'You are a professional LinkedIn profile analyst. Create concise, accurate summaries.'
+        },
+        {
+          role: 'user',
+          content: prompt
+        }
+      ],
+      temperature: 0.7,
+      max_tokens: 150
     });
 
-    if (!response.ok) {
-      throw new Error('AI summary generation failed');
-    }
-
-    const data = await response.json();
     return data.choices[0]?.message?.content?.trim() || '';
   } catch (error) {
     console.error('🧠 LynkSurf: AI summary error:', error);
@@ -1880,31 +1829,18 @@ Provide a JSON response with this exact structure:
 
 Return ONLY valid JSON, no other text.`;
 
-    const response = await fetch(GROQ_API_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${GROQ_API_KEY}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: GROQ_MODEL,
-        messages: [
-          {
-            role: 'user',
-            content: prompt
-          }
-        ],
-        max_tokens: 500,
-        temperature: 0.7
-      })
+    const data = await callBackendAI({
+      model: GROQ_MODEL,
+      messages: [
+        {
+          role: 'user',
+          content: prompt
+        }
+      ],
+      max_tokens: 500,
+      temperature: 0.7
     });
-
-    if (!response.ok) {
-      throw new Error('API call failed');
-    }
-
-    const data = await response.json();
-    const analysisText = data.choices[0].message.content.trim();
+    const analysisText = data.choices[0]?.message?.content?.trim() || '';
 
     // Parse JSON response
     const analysis = JSON.parse(analysisText);

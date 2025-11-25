@@ -22,3 +22,4 @@ __pycache__/
 
 # Don't ignore the icon
 !icons/icon128.png
+.vercel
