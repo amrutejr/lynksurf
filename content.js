@@ -1340,6 +1340,7 @@ function injectProfileAnalyzerButton() {
 async function extractProfileData() {
   const profileData = {
     "Name": "",
+    "ProfileUrl": window.location.href,
     "Current Role": "",
     "Headline": "",
     "Skills": [],
@@ -1426,9 +1427,10 @@ async function extractProfileData() {
       });
     }
 
-    // Extract Skills
+    // Extract Skills - Enhanced to fetch all skills
     const skillsSection = document.querySelector('#skills')?.closest('section');
     if (skillsSection) {
+      // First get visible skills
       const skillItems = skillsSection.querySelectorAll('.mr1.hoverable-link-text.t-bold span[aria-hidden="true"], .pvs-entity__path span[aria-hidden="true"]');
       skillItems.forEach(skill => {
         const skillText = skill.textContent.trim();
@@ -1436,6 +1438,36 @@ async function extractProfileData() {
           profileData.Skills.push(skillText);
         }
       });
+
+      // Try to fetch ALL skills from the details page
+      try {
+        const currentUrl = window.location.href;
+        // Construct skills URL (works for /in/username and /in/username/)
+        let skillsUrl = currentUrl;
+        if (skillsUrl.endsWith('/')) skillsUrl = skillsUrl.slice(0, -1);
+
+        // Handle if we are already on a sub-page
+        if (skillsUrl.includes('/details/')) {
+          skillsUrl = skillsUrl.split('/details/')[0];
+        }
+
+        skillsUrl += '/details/skills/';
+
+        console.log('🧠 LynkSurf: Fetching all skills from:', skillsUrl);
+        const allSkills = await fetchAllSkills(skillsUrl);
+
+        if (allSkills.length > 0) {
+          console.log(`🧠 LynkSurf: Found ${allSkills.length} skills from details page`);
+          // Merge and deduplicate
+          allSkills.forEach(skill => {
+            if (!profileData.Skills.includes(skill)) {
+              profileData.Skills.push(skill);
+            }
+          });
+        }
+      } catch (e) {
+        console.warn('🧠 LynkSurf: Could not fetch extra skills:', e);
+      }
     }
 
     // Extract Interests/Topics from Activity section
@@ -1608,6 +1640,43 @@ Write a professional summary highlighting their expertise, background, and key s
 }
 
 /**
+ * Fetch all skills from the skills details page
+ * @param {string} url - The URL of the skills details page
+ * @returns {Promise<Array>} - Array of skill strings
+ */
+async function fetchAllSkills(url) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return [];
+
+    const html = await response.text();
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+
+    const skills = [];
+
+    // Selectors for the skills list on the details page
+    // LinkedIn uses different structures, try to catch them
+    const skillElements = doc.querySelectorAll(
+      '.pvs-list__paged-list-item .mr1.hoverable-link-text.t-bold span[aria-hidden="true"], ' +
+      '.pvs-list__paged-list-item .t-bold span[aria-hidden="true"]'
+    );
+
+    skillElements.forEach(el => {
+      const text = el.textContent.trim();
+      if (text && !skills.includes(text)) {
+        skills.push(text);
+      }
+    });
+
+    return skills;
+  } catch (error) {
+    console.error('🧠 LynkSurf: Error fetching skills page:', error);
+    return [];
+  }
+}
+
+/**
  * Infer email addresses based on name and company
  */
 function inferEmailAddresses(profileData) {
@@ -1720,6 +1789,7 @@ function displayProfileOverlay(profileData) {
       <div id="profileContent">Loading AI analysis...</div>
     </div>
     <div class="linksage-overlay-footer">
+      <button class="linksage-generate-summary" style="margin-right: 10px;">✨ Generate AI Summary</button>
       <button class="linksage-save-profile">💾 Save Profile</button>
     </div>
   `;
@@ -1818,6 +1888,56 @@ function displayProfileOverlay(profileData) {
         button.disabled = false;
       }, 2000);
     }
+  });
+
+  // Add listener for Generate AI Summary
+  overlay.querySelector('.linksage-generate-summary').addEventListener('click', async () => {
+    const button = overlay.querySelector('.linksage-generate-summary');
+    const originalText = button.innerHTML;
+
+    button.innerHTML = '<span class="btn-icon">⏳</span><span>Generating...</span>';
+    button.disabled = true;
+
+    try {
+      const summary = await generateAISummary(profileData);
+
+      if (summary) {
+        // Insert summary at the top of the content
+        const contentDiv = overlay.querySelector('#profileContent');
+        const summaryHtml = `
+          <div class="profile-section summary-section" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-left: 4px solid #0ea5e9;">
+            <h3 class="section-title">✨ AI Professional Summary</h3>
+            <p class="profile-summary">${escapeHTML(summary)}</p>
+          </div>
+        `;
+
+        // Check if summary section already exists and replace it, otherwise prepend
+        const existingSummary = contentDiv.querySelector('.summary-section');
+        if (existingSummary) {
+          existingSummary.outerHTML = summaryHtml;
+        } else {
+          // Insert after header section if it exists, otherwise prepend
+          const headerSection = contentDiv.querySelector('.profile-header-section');
+          if (headerSection) {
+            headerSection.insertAdjacentHTML('afterend', summaryHtml);
+          } else {
+            contentDiv.insertAdjacentHTML('afterbegin', summaryHtml);
+          }
+        }
+
+        button.innerHTML = '<span class="btn-icon">✓</span><span>Summary Generated!</span>';
+      } else {
+        button.innerHTML = '<span class="btn-icon">⚠️</span><span>Failed</span>';
+      }
+    } catch (error) {
+      console.error('🧠 LynkSurf: Summary generation error:', error);
+      button.innerHTML = '<span class="btn-icon">✗</span><span>Error</span>';
+    }
+
+    setTimeout(() => {
+      button.innerHTML = originalText;
+      button.disabled = false;
+    }, 2000);
   });
 
   // Generate AI analysis
@@ -2084,7 +2204,20 @@ function formatProfileData(data) {
     data.Skills.forEach(skill => {
       html += `<span class="skill-tag">${escapeHTML(skill)}</span>`;
     });
-    html += `</div></div>`;
+
+    // Add View All Skills button
+    let skillsUrl = data.ProfileUrl || window.location.href;
+    if (skillsUrl.endsWith('/')) skillsUrl = skillsUrl.slice(0, -1);
+    if (skillsUrl.includes('/details/')) skillsUrl = skillsUrl.split('/details/')[0];
+    skillsUrl += '/details/skills/';
+
+    html += `</div>
+      <div style="margin-top: 12px; text-align: center;">
+        <a href="${escapeHTML(skillsUrl)}" target="_blank" class="linksage-view-all-skills" style="display: inline-block; padding: 6px 12px; background: #f3f4f6; color: #4b5563; text-decoration: none; border-radius: 4px; font-size: 12px; font-weight: 500; transition: all 0.2s;">
+          View All Skills on LinkedIn ↗
+        </a>
+      </div>
+    </div>`;
   }
 
   // Interests
